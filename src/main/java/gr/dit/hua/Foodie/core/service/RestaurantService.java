@@ -11,4 +11,5 @@ public interface RestaurantService {
     Optional<RestaurantView> getRestaurantByOwnerId(Long ownerId);
     Optional<RestaurantView> getRestaurantById(Long restaurantId);
     RestaurantView getRestaurantByOwnerUsername(String name);
+    void toggleOpenStatusByOwnerUsername(String ownerUsername);
 }

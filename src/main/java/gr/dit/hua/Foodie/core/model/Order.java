@@ -16,7 +16,13 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private int id;
+    private Long id;
+//
+//    @Column(name = "tracking_id", length = 64)
+//    private String trackingId;
+//
+//    @Column(name = "estimated_minutes")
+//    private Integer estimatedMinutes;
 
     @ManyToOne(fetch = FetchType.LAZY) // One customer can exist in multiple orders
     @JoinColumn(name = "customer_id", nullable = false)
@@ -74,11 +80,11 @@ public class Order {
         item.setOrder(this);
     }
 
-    public int getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

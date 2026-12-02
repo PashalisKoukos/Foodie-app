@@ -127,4 +127,22 @@ public class RestaurantServiceImpl implements RestaurantService {
     public RestaurantView getRestaurantByOwnerUsername(String ownerUsername) {
         return restaurantRepository.findByOwner_Username(ownerUsername).map(restaurantMapper::convertRestaurantToRestaurantView).orElse(null);
     }
+
+    /**
+     * Toggles the {@code isOpen} status of the restaurant owned by the specified user
+     * and persists the change to the database.
+     *
+     * @param ownerUsername the username of the restaurant owner
+     * @throws IllegalArgumentException         if {@code ownerUsername} is null/blank
+     * @throws java.util.NoSuchElementException if no restaurant exists for the owner
+     */
+    @Override
+    @Transactional
+    public void toggleOpenStatusByOwnerUsername(String ownerUsername) {
+        if (ownerUsername == null || ownerUsername.isBlank()) throw new IllegalArgumentException("Owner username must not be blank");
+
+        final Restaurant restaurant = restaurantRepository.findByOwner_Username(ownerUsername).orElseThrow(() -> new IllegalStateException("Restaurant not found for owner: " + ownerUsername));
+        restaurant.setOpen(!restaurant.isOpen());
+        restaurantRepository.save(restaurant);
+    }
 }

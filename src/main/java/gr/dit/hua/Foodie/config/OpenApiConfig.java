@@ -37,7 +37,7 @@ public class OpenApiConfig {
     public GroupedOpenApi groupedOpenApi() {
         return GroupedOpenApi.builder()
                 .group("api")
-                .packagesToScan("gr.hua.dit.Foodie.web.rest") // ΠΡΟΣΟΧΗ ΜΕ ΤΟ PACKAGE !!
+                .packagesToScan("gr.dit.hua.Foodie.web.rest")
                 .pathsToMatch("/api/v1/**")
                 .build();
     }

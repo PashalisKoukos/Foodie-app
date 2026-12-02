@@ -75,7 +75,8 @@ public class RestaurantItemServiceImpl implements RestaurantItemService {
         // check the name
         if(name == null || name.trim().isEmpty() || name.isBlank()) throw new IllegalArgumentException("Item name must not be blank.");
         // check price
-        if(price == null || price.compareTo(BigDecimal.ZERO) == 0) throw new IllegalArgumentException("Price is not accepted.");
+        validatePrice(price);
+
         // check description
         if(description == null || description.trim().isEmpty()) throw new IllegalArgumentException("Description must not be blank.");
 
@@ -106,7 +107,7 @@ public class RestaurantItemServiceImpl implements RestaurantItemService {
     @Override
     public void updatePrice(Long itemId, String ownerUsername, BigDecimal price) {
         //check price
-        if(price == null || price.compareTo(BigDecimal.ZERO) == 0) throw new IllegalArgumentException("Price is not accepted.");
+        validatePrice(price);
         // ok
         RestaurantItem item = findItem(itemId, ownerUsername);
         item.setPrice(price);
@@ -155,6 +156,9 @@ public class RestaurantItemServiceImpl implements RestaurantItemService {
      * @throws SecurityException        if the restaurant has no owner or is not owned by {@code ownerUsername}
      */
     private Restaurant findRestaurant(Long restaurantId, String ownerUsername) {
+        if (ownerUsername == null || ownerUsername.isBlank()) {
+            throw new SecurityException("Owner authentication is required.");
+        }
         Restaurant restaurant = restaurantRepository.findById(restaurantId).orElseThrow(() -> new IllegalArgumentException("Restaurant not found: " + restaurantId));
         if (restaurant.getOwner() == null || !ownerUsername.equals(restaurant.getOwner().getUsername())) {
             throw new SecurityException("You are not the owner of this restaurant.");
@@ -172,10 +176,21 @@ public class RestaurantItemServiceImpl implements RestaurantItemService {
      * @throws SecurityException        if the item lacks an associated restaurant/owner or is not owned by {@code ownerUsername}
      */
     private RestaurantItem findItem(Long itemId, String ownerUsername) {
+        if (ownerUsername == null || ownerUsername.isBlank()) {
+            throw new SecurityException("Owner authentication is required.");
+        }
         RestaurantItem item = itemRepository.findById(itemId).orElseThrow(() -> new IllegalArgumentException("Menu item not found: " + itemId));
 
         Restaurant restaurant = item.getRestaurantBelongsTo();
         if (restaurant == null || restaurant.getOwner() == null || !ownerUsername.equals(restaurant.getOwner().getUsername())) throw new SecurityException("You are not authorized to modify this menu item.");
         return item;
+    }
+
+    private void validatePrice(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Price must be greater than zero."
+            );
+        }
     }
 }

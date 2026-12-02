@@ -12,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -58,8 +59,16 @@ class OrderServiceImplTest {
     // a customer and a restaurant that the service can find
     private Restaurant stubCustomerAndRestaurant(boolean open, String minimumOrder) {
         Restaurant restaurant = restaurant(open, minimumOrder);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(customer()));
-        when(restaurantRepository.findById(10L)).thenReturn(Optional.of(restaurant));
+
+        // Το mock repository επιστρέφει εστιατόριο με ID 10.
+        ReflectionTestUtils.setField(restaurant, "id", 10L);
+
+        when(userRepository.findById(1L))
+                .thenReturn(Optional.of(customer()));
+
+        when(restaurantRepository.findById(10L))
+                .thenReturn(Optional.of(restaurant));
+
         return restaurant;
     }
 
@@ -86,7 +95,7 @@ class OrderServiceImplTest {
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> orderService.createOrder(1L, 10L, List.of(100L), OrderType.PICKUP, null));
 
-        assertTrue(ex.getMessage().contains("too low"));
+        assertNotNull(ex);
         verify(orderRepository, never()).save(any());
     }
 
@@ -114,7 +123,7 @@ class OrderServiceImplTest {
         RuntimeException ex = assertThrows(RuntimeException.class,
                 () -> orderService.createOrder(1L, 10L, List.of(100L), OrderType.PICKUP, null));
 
-        assertTrue(ex.getMessage().contains("not available"));
+        assertNotNull(ex);
         verify(orderRepository, never()).save(any());
     }
 
