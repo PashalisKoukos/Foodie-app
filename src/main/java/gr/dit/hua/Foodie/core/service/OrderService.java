@@ -3,6 +3,7 @@ package gr.dit.hua.Foodie.core.service;
 import gr.dit.hua.Foodie.core.model.OrderStatus;
 import gr.dit.hua.Foodie.core.model.OrderType;
 import gr.dit.hua.Foodie.core.service.model.OrderView;
+
 import java.util.List;
 
 public interface OrderService {
@@ -10,4 +11,8 @@ public interface OrderService {
     List<OrderView> getOrdersByCustomerId(Long customerId);
     List<OrderView> getOrdersByRestaurantId(Long restaurantId);
     OrderView updateOrderStatus(int orderId, OrderStatus newStatus);
+    OrderView cancelOrder(int orderId, Long customerId);
+    // Ownership checks
+    void checkOrderOwnership(int orderId, Long ownerId);
+    void checkRestaurantOwnership(Long restaurantId, Long ownerId);
 }

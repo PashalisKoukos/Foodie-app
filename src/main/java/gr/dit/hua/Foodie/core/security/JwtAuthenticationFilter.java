@@ -1,18 +1,21 @@
+
 package gr.dit.hua.Foodie.core.security;
 
+import gr.dit.hua.Foodie.core.model.User;
+import gr.dit.hua.Foodie.core.repository.UserRepository;
+
 import io.jsonwebtoken.Claims;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -21,69 +24,120 @@ import java.util.Collection;
 import java.util.List;
 
 @Component
-public class JwtAuthenticationFilter extends OncePerRequestFilter{
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
-
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(final JwtService jwtService) {
-        if (jwtService == null) throw new NullPointerException();
+    public JwtAuthenticationFilter(final JwtService jwtService, final UserRepository userRepository) {
         this.jwtService = jwtService;
-    }
-
-    private void writeError(final HttpServletResponse response) throws IOException {
-        response.setStatus(401);
-        response.setContentType("application/json");
-        response.getWriter().write("{\"error\": \"invalid_token\"}");
+        this.userRepository = userRepository;
     }
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+    protected boolean shouldNotFilter(final HttpServletRequest request) {
         final String path = request.getServletPath();
-        if (path.equals("/api/v1/auth/client-tokens")) return true;
-        return !path.startsWith("/api/v1");
+
+        return path.equals("/api/v1/auth/client-tokens") || path.equals("/api/v1/auth/user-tokens");
     }
 
-    @SuppressWarnings("unchecked")
-    @Override
-    protected void doFilterInternal(final HttpServletRequest request,
-                                    final HttpServletResponse response,
-                                    final FilterChain filterChain) throws ServletException, IOException {
-        final String authorizationHeader = request.getHeader("Authorization");
 
-        // No header or not Bearer? -> Let the request continue unauthenticated.
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+    @Override
+    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain filterChain) throws ServletException, IOException {
+        final String header = request.getHeader("Authorization");
+
+        if (header == null || !header.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        final String token = authorizationHeader.substring(7);
+        final UsernamePasswordAuthenticationToken authentication;
+
         try {
-            final Claims claims = this.jwtService.parse(token);
+            final String token = header.substring(7);
+            final Claims claims = jwtService.parse(token);
+
             final String subject = claims.getSubject();
-            final Collection<String> roles = (Collection<String>) claims.get("roles");
+            final String principalType =
+                    claims.get("principal_type", String.class);
 
-            // Convert String to GrantedAuthority
-            final var authorities =
-                    roles == null
-                            ? List.<GrantedAuthority>of() // empty list
-                            : roles.stream().map(role ->
-                            new SimpleGrantedAuthority("ROLE_" + role)).toList();
-
-            // Create User.
-            final User principal = new User(subject, "", authorities);
-            final UsernamePasswordAuthenticationToken authenticationToken =
-                    new UsernamePasswordAuthenticationToken(principal, null, authorities);
-            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+            if ("USER".equals(principalType)) {
+                authentication = authenticateUser(subject, claims);
+            } else {
+                authentication = authenticateClient(subject, claims);
+            }
         } catch (Exception ex) {
-            // Invalid Token or Internal error.
-            LOGGER.warn("JwtAuthenticationFilter failed", ex);
-            this.writeError(response);
-            return; // stop here, i.e, next filters are ignored.
+            SecurityContextHolder.clearContext();
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.getWriter().write("{\"error\":\"invalid_token\"}");
+            return;
         }
 
-        filterChain.doFilter(request, response); // next filter.
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        // Εκτός try/catch: τα 403 του authorization δεν γίνονται 401.
+        filterChain.doFilter(request, response);
     }
 
+
+    private UsernamePasswordAuthenticationToken authenticateUser(final String subject, final Claims claims) {
+
+        if (subject == null || !subject.startsWith("user:")) {
+            throw new IllegalArgumentException("Invalid user token subject");
+        }
+        final long userId = Long.parseLong(subject.substring(5));
+        final User user = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        final List<String> tokenRoles = getRoles(claims);
+
+        if (tokenRoles.size() != 1
+                || !tokenRoles.get(0).equals(user.getRole().name())) {
+            throw new IllegalArgumentException("User role mismatch");
+        }
+
+        final ApplicationUserDetails principal =
+                new ApplicationUserDetails(
+                        user.getId(),
+                        user.getUsername(),
+                        user.getPasswordHash(),
+                        user.getRole()
+                );
+
+        return new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                principal.getAuthorities()
+        );
+    }
+
+    private UsernamePasswordAuthenticationToken authenticateClient(final String subject, final Claims claims) {
+
+        if (subject == null || !subject.startsWith("client:")) {
+            throw new IllegalArgumentException("Invalid client token subject");
+        }
+
+        final List<SimpleGrantedAuthority> authorities =
+                getRoles(claims).stream()
+                        .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                        .toList();
+
+        final UserDetails principal =
+                org.springframework.security.core.userdetails.User
+                        .withUsername(subject)
+                        .password("")
+                        .authorities(authorities)
+                        .build();
+
+        return new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                authorities
+        );
+    }
+
+    private List<String> getRoles(final Claims claims) {
+        final Object rolesClaim = claims.get("roles");
+        if (!(rolesClaim instanceof Collection<?> roles) || roles.isEmpty() || roles.stream().anyMatch(role -> !(role instanceof String))) throw new IllegalArgumentException("Invalid roles claim");
+        return roles.stream().map(String.class::cast).toList();
+    }
 }

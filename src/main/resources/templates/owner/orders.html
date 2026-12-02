@@ -1,11 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" th:href="@{../static/img/ico.png}"/>
+    <link rel="icon" type="image/png" th:href="@{/img/ico.png}"/>
     <title>Foodie - Manage Orders</title>
-    <style>
+
+    <style>/*CSS added by AI for better UI*/
         :root {
             --bg: #f6f7fb;
             --surface: #ffffff;
@@ -172,61 +174,124 @@
     </style>
 </head>
 <body>
-<div class="container">
-    <header>
-        <div>
-            <h2>Order Management</h2>
-            <div class="subtitle" th:if="${restaurant != null}" th:text="${restaurant.name()}">Restaurant</div>
+    <!--OWNER WATCHES AND TRACKS HIS ORDERS FROM THIS PAGE-->
+    <div class="container">
+
+        <header>
+            <div>
+                <h2>Order Management</h2>
+                <div class="subtitle" th:if="${restaurant != null}" th:text="${restaurant.name()}">Restaurant</div>
+            </div>
+
+            <a th:href="@{/owner/owner_page}" class="back-link">Back to Owner Panel</a>
+        </header>
+
+        <div th:if="${successMessage}"
+             class="alert alert-success"
+             th:text="${successMessage}">
         </div>
-        <a th:href="@{/owner/owner_page}" class="back-link">← Back to Owner Panel</a>
-    </header>
 
-    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
-    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+        <div th:if="${errorMessage}"
+             class="alert alert-error"
+             th:text="${errorMessage}">
+        </div>
 
-    <div class="card">
-        <h3>Current Orders</h3>
-        <table>
-            <thead>
-            <tr>
-                <th>Order #</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Total</th>
-                <th>Actions</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="order : ${orders}">
-                <td th:text="${order.id()}">1</td>
-                <td th:text="${order.orderType()}">DELIVERY</td>
-                <td><span class="status-badge" th:text="${order.status()}">PENDING</span></td>
-                <td th:text="${order.totalPrice()}">0.00</td>
-                <td>
-                    <form method="post" th:action="@{/owner/orders/{id}/accept(id=${order.id()})}" class="inline-form">
-                        <button type="submit" class="btn btn-accept">Accept</button>
-                    </form>
+        <div class="card">
+            <h3>Current Orders</h3>
 
-                    <form method="post" th:action="@{/owner/orders/{id}/reject(id=${order.id()})}" class="inline-form">
-                        <button type="submit" class="btn btn-reject">Reject</button>
-                    </form>
+            <table>
+                <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
 
-                    <form method="post" th:action="@{/owner/orders/{id}/status(id=${order.id()})}" class="inline-form">
-                        <select name="status">
-                            <option value="PREPARING">PREPARING</option>
-                            <option value="READY">READY</option>
-                            <option value="DELIVERING">DELIVERING</option>
-                        </select>
-                        <button type="submit" class="btn btn-update">Update</button>
-                    </form>
-                </td>
-            </tr>
-            <tr th:if="${#lists.isEmpty(orders)}">
-                <td colspan="5" style="color: #6b7280;">No current orders to display.</td>
-            </tr>
-            </tbody>
-        </table>
+                <tbody>
+
+                <tr th:each="order : ${orders}">
+
+                    <td th:text="${order.id()}">1</td>
+
+                    <td th:text="${order.orderType()}">DELIVERY</td>
+
+                    <td>
+                        <span class="status-badge"
+                              th:text="${order.status()}">PENDING</span>
+                    </td>
+
+                    <td th:text="${order.totalPrice()}">0.00</td>
+
+                    <td>
+
+                        <!-- Accept and Reject only for PENDING orders -->
+
+                        <form th:if="${order.status().name() == 'PENDING'}"
+                              method="post"
+                              th:action="@{/owner/orders/{id}/accept(id=${order.id()})}"
+                              class="inline-form">
+
+                            <button type="submit" class="btn btn-accept">
+                                Accept
+                            </button>
+                        </form>
+
+                        <form th:if="${order.status().name() == 'PENDING'}"
+                              method="post"
+                              th:action="@{/owner/orders/{id}/reject(id=${order.id()})}"
+                              class="inline-form">
+
+                            <button type="submit" class="btn btn-reject">
+                                Reject
+                            </button>
+                        </form>
+
+                        <!-- Show only legal next statuses for this order type -->
+
+                        <form method="post"
+                              th:action="@{/owner/orders/{id}/status(id=${order.id()})}"
+                              class="inline-form">
+
+                            <select name="status">
+
+                                <option
+                                        th:each="nextStatus : ${T(gr.dit.hua.Foodie.core.model.OrderStatus).values()}"
+                                        th:if="${order.status().canTransitionTo(nextStatus)
+                                            and (order.orderType().name() != 'PICKUP'
+                                            or (nextStatus.name() != 'DISPATCH_PENDING'
+                                            and nextStatus.name() != 'OUT_FOR_DELIVERY'))}"
+                                        th:value="${nextStatus.name()}"
+                                        th:text="${nextStatus.name()}">
+                                </option>
+
+                            </select>
+
+                            <button type="submit"
+                                    class="btn btn-update"
+                                    th:if="${order.status().name() != 'REJECTED'
+                                        and order.status().name() != 'CANCELLED'
+                                        and order.status().name() != 'DELIVERED'
+                                        and order.status().name() != 'COMPLETED'}">
+                                Update
+                            </button>
+
+                        </form>
+
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(orders)}">
+                    <td colspan="5" style="color: #6b7280;">
+                        No current orders to display.
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
 </body>
 </html>

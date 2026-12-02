@@ -1,6 +1,5 @@
 package gr.dit.hua.Foodie.web.rest;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import gr.dit.hua.Foodie.core.service.UserDataService;
 import gr.dit.hua.Foodie.core.service.model.UserView;
 import org.springframework.http.MediaType;
@@ -12,37 +11,26 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * REST controller for managing {@code Person} resource.
+ * REST controller exposing read-only user data ({@link UserView}) for API consumers.
+ * Role: Delegates retrieval to {@link UserDataService} and enforces
+ * {@code INTEGRATION_READ} authorization on {@code GET /api/v1/person}.
  */
 @RestController
 @RequestMapping(value = "/api/v1/person", produces = MediaType.APPLICATION_JSON_VALUE)
 public class UserResource {
 
     private final UserDataService userDataService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
     public UserResource(final UserDataService userDataService) {
         if (userDataService == null) throw new NullPointerException();
         this.userDataService = userDataService;
     }
 
+    /**
+     * Returns all users as {@link UserView} JSON objects for callers with {@code INTEGRATION_READ}.
+     */
     @PreAuthorize("hasRole('INTEGRATION_READ')")
     @GetMapping("")
     public List<UserView> people() {
-        final List<UserView> personViewList = this.userDataService.getAllPeople();
-        return personViewList;
+        return this.userDataService.getAllPeople();
     }
-
-    // Σημείωση: Το Spring μετατρέπει τα java instances σε JSON. Παρακάτω, αν θέλαμε να το κάνουμε χειροκίνητα:
-    // ΑΚΡΙΒΩΣ το ίδιο αποτέλεσμα. Κάπως έτσι λειτουργεί εσωτερικά το Spring.
-    /*
-    @GetMapping("/example")
-    public String peopleManualJson() throws IOException {
-        final List<PersonView> personViewList = this.personDataService.getAllPeople();
-        final StringWriter stringWriter = new StringWriter();
-        objectMapper.writeValue(stringWriter, personViewList);
-        final String jsonString = stringWriter.toString();
-        return jsonString;
-    }
-    */
 }

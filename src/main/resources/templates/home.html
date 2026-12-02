@@ -7,6 +7,7 @@
     <title>Foodie - Home</title>
     <link rel="stylesheet" th:href="@{/css/home.css}">
     <link rel="icon" type="image/png" th:href="@{/img/ico.png}" />
+
 </head>
 <body>
 
@@ -28,6 +29,18 @@
     <main class="container">
         <h1>Explore Restaurants on Foodie</h1>
         <p>Browse available restaurants below. Customers place and track orders, while owners manage their store and orders.</p>
+
+        <!-- Filter form by region and cuisine. -->
+        <form th:action="@{/}" method="get" class="filter-form">
+            <label for="region">Region:</label>
+            <input id="region" type="text" name="region" th:value="${selectedRegion}" placeholder="e.g. Kallithea">
+
+            <label for="cuisine">Cuisine:</label>
+            <input id="cuisine" type="text" name="cuisine" th:value="${selectedCuisine}" placeholder="e.g. Burger, Italian">
+
+            <button type="submit">Filter</button>
+            <a th:href="@{/}">Reset</a>
+        </form>
 
         <!-- Displays a message when no restaurants are available. -->
         <div th:if="${#lists.isEmpty(restaurants)}">

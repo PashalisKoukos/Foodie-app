@@ -1,6 +1,5 @@
 package gr.dit.hua.Foodie.web.rest.error;
 
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,10 +14,12 @@ import java.io.IOException;
 import java.time.Instant;
 
 /**
- * Default implementation of {@link AccessDeniedHandler} for the REST API.
+ * Spring Security {@link AccessDeniedHandler} for authenticated REST API requests
+ * that lack sufficient permissions/roles or data ownership.
+ * Role: Writes a {@code 403 Forbidden} JSON {@link ApiError} response when authorization fails.
  */
 @Component
-public class RestApiAccessDeniedHandler implements AccessDeniedHandler{
+public class RestApiAccessDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
 
@@ -27,10 +28,11 @@ public class RestApiAccessDeniedHandler implements AccessDeniedHandler{
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Serializes and writes a {@code 403 Forbidden} {@link ApiError} body to the HTTP response.
+     */
     @Override
-    public void handle(HttpServletRequest request,
-                       HttpServletResponse response,
-                       AccessDeniedException accessDeniedException) throws IOException, ServletException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException) throws IOException, ServletException {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         final ApiError apiError = new ApiError(

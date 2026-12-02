@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * REST controller for authentication.
+ * REST controller handling API client authentication and JWT token issuance.
+ * Role: Validates incoming client credentials via {@link ClientDetailsService} and
+ * issues signed bearer tokens via {@link JwtService} for {@code /api/v1/**} access.
  */
 @RestController
 @RequestMapping(value = "/api/v1/auth", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -31,21 +33,23 @@ public class ClientAuthResource {
         this.jwtService = jwtService;
     }
 
+    /**
+     * Authenticates a client and returns a Bearer JWT token, or throws {@code 401 Unauthorized}
+     * if credentials are invalid.
+     */
     @PostMapping("/client-tokens")
     public ClientTokenResponse clientToken(@RequestBody @Valid ClientTokenRequest clientTokenRequest) {
         final String clientId = clientTokenRequest.clientId();
         final String clientSecret = clientTokenRequest.clientSecret();
 
-        // Step 1: Find and authenticate Client.
+        // Step 1: Verify client credentials against the backing store
         final ClientDetails client = this.clientDetailsService.authenticate(clientId, clientSecret).orElse(null);
         if (client == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid client credentials");
         }
 
-        // Step 2: Issue token.
+        // Step 2: Issue a signed JWT containing the client subject and granted roles
         final String token = this.jwtService.issue("client:" + client.id(), client.roles());
         return new ClientTokenResponse(token, "Bearer", 60 * 60);
     }
-
-
 }

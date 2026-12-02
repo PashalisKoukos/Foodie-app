@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Foodie - My Orders</title>
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="icon" type="image/png" th:href="@{/img/ico.png}">
+</head>
+<body>
+    <!--CUSTOMER WATCHES HIS ORDERS AND THEIR STATUS LIVE-->
+    <div class="top-nav">
+        <div class="user-menu">
+            <a th:href="@{/customer/customer_page}" class="nav-btn">
+                Browse Restaurants
+            </a>
+
+            <form th:action="@{/logout}" method="post" class="logout-form">
+                <button type="submit" class="logout-btn">Sign Out</button>
+            </form>
+        </div>
+    </div>
+
+    <main class="container">
+
+        <h1>My Orders</h1>
+
+        <div th:if="${successMessage != null}"
+             class="success-banner"
+             th:text="${successMessage}">
+            Success
+        </div>
+
+        <div th:if="${errorMessage != null}"
+             class="error-banner"
+             th:text="${errorMessage}">
+            Error
+        </div>
+
+        <div th:if="${#lists.isEmpty(orders)}" class="empty-state">
+            <p>You have not placed any orders yet.</p>
+            <a th:href="@{/customer/customer_page}">Browse restaurants</a>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(orders)}">
+
+            <div th:each="order : ${orders}" class="restaurant-card">
+
+                <h2>
+                    Order #
+                    <span th:text="${order.id}">1</span>
+                </h2>
+
+                <p>
+                    Restaurant:
+                    <strong th:text="${order.restaurantName}">Restaurant</strong>
+                </p>
+
+                <p>
+                    Status:
+                    <strong th:text="${order.status}">PENDING</strong>
+                </p>
+
+                <p>
+                    Order type:
+                    <strong th:text="${order.orderType}">PICKUP</strong>
+                </p>
+
+                <p th:if="${order.deliveryAddress != null
+                           and !#strings.isEmpty(order.deliveryAddress)}">
+                    Delivery address:
+                    <span th:text="${order.deliveryAddress}">Address</span>
+                </p>
+
+                <p>
+                    Items:
+                    <span th:text="${#lists.size(order.items)}">0</span>
+                </p>
+
+                <p>
+                    Total:
+                    <strong
+                            th:text="${#numbers.formatDecimal(order.totalPrice, 1, 2)} + ' €'">
+                        0.00 €
+                    </strong>
+                </p>
+
+                <p>
+                    Created:
+                    <span th:text="${order.createdAt}">Date</span>
+                </p>
+
+                <form th:if="${order.status.name() == 'PENDING'}"
+                      th:action="@{/customer/orders/{id}/cancel(id=${order.id})}"
+                      method="post">
+
+                    <button type="submit"
+                            onclick="return confirm('Are you sure you want to cancel this order?')">
+                        Cancel Order
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </main>
+</body>
+</html>
