@@ -74,7 +74,7 @@ public class SecurityConfig {
                         .requestMatchers("/", "/home", "/login", "/register", "/error").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/img/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
-                        .requestMatchers("/actuator/health", "/diagnostics").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**","/actuator/prometheus").permitAll()
                         .requestMatchers(HttpMethod.GET, "/restaurants/**").permitAll()
                         .requestMatchers("/owner/**").hasRole("OWNER")
                         .requestMatchers("/customer/**").hasRole("CUSTOMER")

@@ -26,7 +26,7 @@ import java.util.List;
  * GET /customer/{customerId}
  * GET /restaurant/{restaurantId}
  * PATCH /{orderId}/status
- * POST /{orderId}/cancel
+ * POST /{orderId}/cancellation
  * Ownership checks are delegated to OrderService.
  */
 @RestController
@@ -114,7 +114,7 @@ public class OrderResource {
     }
 
     // Cancels an order using the authenticated customer or integration customer ID.
-    @PostMapping("/{orderId}/cancel")
+    @PostMapping("/{orderId}/cancellation")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('INTEGRATION_WRITE')")
     public ResponseEntity<OrderView> cancelOrder(
             @PathVariable final int orderId,

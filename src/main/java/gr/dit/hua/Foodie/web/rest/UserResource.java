@@ -13,10 +13,10 @@ import java.util.List;
 /**
  * REST controller exposing read-only user data ({@link UserView}) for API consumers.
  * Role: Delegates retrieval to {@link UserDataService} and enforces
- * {@code INTEGRATION_READ} authorization on {@code GET /api/v1/person}.
+ * {@code INTEGRATION_READ} authorization on {@code GET /api/v1/users}.
  */
 @RestController
-@RequestMapping(value = "/api/v1/person", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/api/v1/users", produces = MediaType.APPLICATION_JSON_VALUE)
 public class UserResource {
 
     private final UserDataService userDataService;
