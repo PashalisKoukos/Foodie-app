@@ -1,22 +1,33 @@
-
 package gr.dit.hua.Foodie.core.service.impl;
 
-import gr.dit.hua.Foodie.core.model.*;
+import gr.dit.hua.Foodie.core.model.Order;
+import gr.dit.hua.Foodie.core.model.OrderItem;
+import gr.dit.hua.Foodie.core.model.OrderStatus;
+import gr.dit.hua.Foodie.core.model.OrderType;
+import gr.dit.hua.Foodie.core.model.Restaurant;
+import gr.dit.hua.Foodie.core.model.RestaurantItem;
+import gr.dit.hua.Foodie.core.model.User;
 import gr.dit.hua.Foodie.core.repository.OrderRepository;
 import gr.dit.hua.Foodie.core.repository.RestaurantItemRepository;
 import gr.dit.hua.Foodie.core.repository.RestaurantRepository;
 import gr.dit.hua.Foodie.core.repository.UserRepository;
 import gr.dit.hua.Foodie.core.service.OrderService;
+import gr.dit.hua.Foodie.core.service.event.OrderCreatedEvent;
 import gr.dit.hua.Foodie.core.service.mapper.OrderMapper;
 import gr.dit.hua.Foodie.core.service.model.OrderView;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Implements order operations and enforces the order business rules.
+ */
 @Service
 @Transactional(readOnly = true)
 public class OrderServiceImpl implements OrderService {
@@ -26,238 +37,155 @@ public class OrderServiceImpl implements OrderService {
     private final RestaurantRepository restaurantRepository;
     private final RestaurantItemRepository itemRepository;
     private final OrderMapper orderMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public OrderServiceImpl(RestaurantItemRepository itemRepository, OrderRepository orderRepository, UserRepository userRepository, RestaurantRepository restaurantRepository, OrderMapper orderMapper) {
+    public OrderServiceImpl(final RestaurantItemRepository itemRepository, final OrderRepository orderRepository, final UserRepository userRepository, final RestaurantRepository restaurantRepository, final OrderMapper orderMapper, final ApplicationEventPublisher eventPublisher) {
         this.itemRepository = itemRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.restaurantRepository = restaurantRepository;
         this.orderMapper = orderMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
-     * method to return and create the order
-     * @param customerId to find the customer who made the order
-     * @param restaurantId to find the restaurant of the order
-     * @param itemIds to find the items in the order
-     * @param orderType delivery / pickup
-     * @param deliveryAddress if it's delivery, must have an address
-     * @return the created order
+     * Creates an order after validating the customer, restaurant, selected items,
+     * restaurant availability, minimum order amount, and delivery information.
+     * Publishes an event that sends a confirmation SMS after the transaction commits.
+     *
+     * @param customerId ID of the customer placing the order
+     * @param restaurantId ID of the restaurant receiving the order
+     * @param itemIds IDs of the selected restaurant items
+     * @param orderType whether the order is for delivery or pickup
+     * @param deliveryAddress delivery address; required for delivery orders
+     * @return a view of the newly persisted order
+     * @throws ResponseStatusException if an input is invalid, an entity is missing,
+     * or a business rule prevents order creation
      */
     @Override
     @Transactional
-    public OrderView createOrder(Long customerId, Long restaurantId, List<Long> itemIds, OrderType orderType, String deliveryAddress) {
+    public OrderView createOrder(final Long customerId, final Long restaurantId, final List<Long> itemIds, final OrderType orderType, final String deliveryAddress) {
 
-        /*
-         * 1. findCustomer
-         * 2. find Restaurant
-         * 3. check if the restaurant is open
-         * 4. for loop for the price
-         * 5. check minimum order amount
-         * 6. delivery address if it is delivery
-         * 7. create and save order
-         * 8. return orderView
-         */
+        if (customerId == null || customerId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid customer ID is required");
+        }
+        if (restaurantId == null || restaurantId <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid restaurant ID is required");
+        }
+        if (itemIds == null || itemIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one item is required");
+        }
+        if (itemIds.stream().anyMatch(itemId -> itemId == null || itemId <= 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "All item IDs must be positive");
+        }
+        if (orderType == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order type is required");
+        }
 
-        //1
         User customer = userRepository.findById(customerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
-
-        //2
         Restaurant restaurant = restaurantRepository.findById(restaurantId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found"));
 
-        //3
         if (!restaurant.isOpen()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Restaurant not open. Cannot create order");
 
-
-        //4
         BigDecimal total = BigDecimal.ZERO;
-        ArrayList<OrderItem> items = new ArrayList<>();
+        List<OrderItem> items = new ArrayList<>();
 
         for (Long itemId : itemIds) {
+            RestaurantItem item = itemRepository.findById(itemId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
 
-            RestaurantItem item = itemRepository.findById(itemId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Item not found"));
-
-            // Check that the item belongs to the selected restaurant
-            if (!item.getRestaurantBelongsTo().getId().equals(restaurantId)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Item does not belong to the selected restaurant");
+            if (item.getRestaurantBelongsTo() == null || !item.getRestaurantBelongsTo().getId().equals(restaurantId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Item does not belong to the selected restaurant");
             }
-
-            //BR4: an unavailable item cannot be ordered
             if (!item.isAvailable()) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "Item not available: " + item.getName());
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Item not available: " + item.getName());
             }
 
-            items.add(new OrderItem(item, 1, item.getPrice())); // only 1 product can be selected for now
+            items.add(new OrderItem(item, 1, item.getPrice()));
             total = total.add(item.getPrice());
         }
 
-        //5
         if (total.compareTo(restaurant.getMinimumOrderAmount()) < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Order amount too low. Cannot create order");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order amount too low. Cannot create order");
+        }
+        if (orderType == OrderType.DELIVERY && (deliveryAddress == null || deliveryAddress.isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Delivery address is required");
         }
 
-        //6
-        if (orderType == OrderType.DELIVERY &&
-                (deliveryAddress == null || deliveryAddress.trim().isEmpty())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Delivery address is required");
-        }
-
-        //7
         Order order = new Order();
         order.setCustomer(customer);
         order.setRestaurant(restaurant);
-
-        for (OrderItem line : items) {
-            order.addItem(line);
-        }
-
+        items.forEach(order::addItem);
         order.setTotalPrice(total);
         order.setStatus(OrderStatus.PENDING);
         order.setOrderType(orderType);
+        order.setDeliveryAddress(orderType == OrderType.DELIVERY ? deliveryAddress.trim() : null);
 
-        if (orderType == OrderType.DELIVERY) {
-            order.setDeliveryAddress(deliveryAddress);
-        } else {
-            order.setDeliveryAddress(null);
+        Order savedOrder = orderRepository.save(order);
+        eventPublisher.publishEvent(new OrderCreatedEvent(
+                savedOrder.getId(),
+                customer.getMobilePhoneNumber(),
+                restaurant.getName(),
+                savedOrder.getTotalPrice()
+        ));
+
+        return orderMapper.convertOrderToOrderView(savedOrder);
+    }
+
+    @Override
+    public List<OrderView> getOrdersByCustomerId(final Long customerId) {
+        return orderRepository.findByCustomerId(customerId).stream()
+                .map(orderMapper::convertOrderToOrderView)
+                .toList();
+    }
+
+    @Override
+    public List<OrderView> getOrdersByRestaurantId(final Long restaurantId) {
+        return orderRepository.findByRestaurantId(restaurantId).stream()
+                .map(orderMapper::convertOrderToOrderView)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public OrderView updateOrderStatus(final int orderId, final OrderStatus newStatus) {
+        if (newStatus == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is required");
         }
 
-        //8
+        Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        if (!order.getStatus().canTransitionTo(newStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Illegal status change from " + order.getStatus() + " to " + newStatus);
+        order.setStatus(newStatus);
         return orderMapper.convertOrderToOrderView(orderRepository.save(order));
     }
 
-    /**
-     * we get the orders by the customers
-     * @param customerId the current customer id
-     * @return a list of order views converted by customer id
-     */
-    @Override
-    public List<OrderView> getOrdersByCustomerId(Long customerId) {
-
-        List<Order> orders = orderRepository.findByCustomerId(customerId);
-        List<OrderView> views = new ArrayList<>();
-
-        for (Order order : orders) {
-            views.add(orderMapper.convertOrderToOrderView(order));
-        }
-
-        return views;
-    }
-
-    /**
-     * We get the orders by the restaurants
-     * @param restaurantId the id of the restaurant
-     * @return a list of order views converted by restaurant id
-     */
-    @Override
-    public List<OrderView> getOrdersByRestaurantId(Long restaurantId) {
-
-        List<Order> orders = orderRepository.findByRestaurantId(restaurantId);
-        List<OrderView> views = new ArrayList<>();
-
-        for (Order order : orders) {
-            views.add(orderMapper.convertOrderToOrderView(order));
-        }
-
-        return views;
-    }
-
-    /**
-     * method to update an order status
-     * @param orderId the id of the current order
-     * @param newStatus updated status
-     * @return the orderView converted
-     * ACTIVE TRANSACTION: if something goes wrong, auto rollback enabled
-     */
     @Override
     @Transactional
-    public OrderView updateOrderStatus(int orderId, OrderStatus newStatus) {
-
+    public OrderView cancelOrder(final int orderId, final Long customerId) {
         Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
-
-        // BR3 and BR5: only legal status changes
-        if (!order.getStatus().canTransitionTo(newStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Illegal status change from " + order.getStatus() + " to " + newStatus);
-        order.setStatus(newStatus);
-        Order updatedOrder = orderRepository.save(order);
-
-        return orderMapper.convertOrderToOrderView(updatedOrder);
-    }
-
-    /**
-     * method to cancel an order
-     * @param orderId the id of the current order
-     * @param customerId the customer who made the order
-     * @return the cancelled orderView
-     */
-    @Override
-    @Transactional
-    public OrderView cancelOrder(int orderId, Long customerId) {
-
-        Order order = orderRepository.findById((long) orderId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Order not found"));
-
-        // Check that the order belongs to the customer
-        if (!order.getCustomer().getId().equals(customerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not allowed to cancel this order");
+        if (order.getCustomer().getId() == null || !order.getCustomer().getId().equals(customerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to cancel this order");
         }
-
-        // Only PENDING orders can be cancelled
         if (order.getStatus() != OrderStatus.PENDING) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only PENDING orders can be cancelled");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only PENDING orders can be cancelled");
         }
 
         order.setStatus(OrderStatus.CANCELLED);
-
-        Order updatedOrder = orderRepository.save(order);
-
-        return orderMapper.convertOrderToOrderView(updatedOrder);
+        return orderMapper.convertOrderToOrderView(orderRepository.save(order));
     }
 
     @Override
-    public void checkOrderOwnership(int orderId, Long ownerId) {
-
-        Order order = orderRepository.findById((long) orderId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Order not found"
-                ));
-
-        if (!order.getRestaurant().getOwner().getId().equals(ownerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Order not found"
-            );
+    public void checkOrderOwnership(final int orderId, final Long ownerId) {
+        Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        if (order.getRestaurant().getOwner() == null || !order.getRestaurant().getOwner().getId().equals(ownerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
         }
     }
 
     @Override
-    public void checkRestaurantOwnership(Long restaurantId, Long ownerId) {
-
-        Restaurant restaurant = restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Restaurant not found"
-                ));
-
-        if (!restaurant.getOwner().getId().equals(ownerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Restaurant not found"
-            );
+    public void checkRestaurantOwnership(final Long restaurantId, final Long ownerId) {
+        Restaurant restaurant = restaurantRepository.findById(restaurantId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found"));
+        if (restaurant.getOwner() == null || !restaurant.getOwner().getId().equals(ownerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
         }
     }
 }

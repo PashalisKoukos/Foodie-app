@@ -1,3 +1,4 @@
+
 package gr.dit.hua.Foodie.web.ui;
 
 import gr.dit.hua.Foodie.core.model.OrderType;
@@ -7,6 +8,7 @@ import gr.dit.hua.Foodie.core.service.RestaurantService;
 import gr.dit.hua.Foodie.core.service.UserService;
 import gr.dit.hua.Foodie.core.service.model.OrderView;
 import gr.dit.hua.Foodie.core.service.model.RestaurantView;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
@@ -17,10 +19,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
+/**
+ * Handles customer-facing MVC requests, including restaurant browsing,
+ * order creation, order history, and order cancellation.
+ */
 @Controller
 @RequestMapping("/customer")
 public class CustomerController {
@@ -32,6 +39,14 @@ public class CustomerController {
     private final OrderService orderService;
     private final UserService userService;
 
+    /**
+     * Creates the customer controller with its required services.
+     *
+     * @param restaurantService service for restaurant operations
+     * @param restaurantItemService service for restaurant menu items
+     * @param orderService service for order operations
+     * @param userService service for user operations
+     */
     public CustomerController(RestaurantService restaurantService, RestaurantItemService restaurantItemService, OrderService orderService, UserService userService) {
         this.restaurantService = restaurantService;
         this.restaurantItemService = restaurantItemService;
@@ -40,14 +55,16 @@ public class CustomerController {
     }
 
     /**
-     * Renders the customer home page with optional region and cuisine filters.
+     * Displays the customer home page with optional restaurant filters.
+     *
+     * @param restaurantId optional restaurant identifier
+     * @param region optional region filter
+     * @param cuisine optional cuisine filter
+     * @param model MVC model
+     * @return customer home page
      */
     @GetMapping("/customer_page")
-    public String home(
-            @RequestParam(name = "restaurantId", required = false) Long restaurantId,
-            @RequestParam(required = false) String region,
-            @RequestParam(required = false) String cuisine,
-            Model model) {
+    public String home(@RequestParam(name = "restaurantId", required = false) Long restaurantId, @RequestParam(required = false) String region, @RequestParam(required = false) String cuisine, Model model) {
 
         boolean hasRegion = region != null && !region.isBlank();
         boolean hasCuisine = cuisine != null && !cuisine.isBlank();
@@ -85,7 +102,15 @@ public class CustomerController {
     }
 
     /**
-     * Places an order for the currently authenticated customer.
+     * Creates an order for the currently authenticated customer.
+     *
+     * @param restaurantId identifier of the selected restaurant
+     * @param itemIds identifiers of the selected menu items
+     * @param orderType pickup or delivery
+     * @param deliveryAddress delivery address when delivery is selected
+     * @param authentication current authentication context
+     * @param model MVC model
+     * @return customer home page with the operation result
      */
     @PostMapping("/order")
     public String placeOrder(
@@ -131,27 +156,34 @@ public class CustomerController {
 
             model.addAttribute("successMessage", "Order placed successfully!");
 
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException exception) {
             LOGGER.warn(
-                    "Failed to place order for customer '{}' at restaurant {}: {}",
+                    "Failed to place order for customer '{}' at restaurant {}",
                     username,
                     restaurantId,
-                    ex.getMessage()
+                    exception
             );
 
-            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("errorMessage", getSafeErrorMessage(exception));
         }
 
         return "customer/customer_page";
     }
 
     /**
-     * Displays only the orders belonging to the authenticated customer.
+     * Displays the orders belonging to the authenticated customer.
+     *
+     * @param authentication current authentication context
+     * @param model MVC model
+     * @return customer orders page or login redirect
      */
     @GetMapping("/orders")
     public String myOrders(Authentication authentication, Model model) {
 
-        if (authentication == null || !authentication.isAuthenticated()) return "redirect:/login";
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+
         Long customerId = userService.getUserIdByUsername(authentication.getName());
 
         List<OrderView> orders = orderService.getOrdersByCustomerId(customerId);
@@ -161,8 +193,12 @@ public class CustomerController {
     }
 
     /**
-     * Cancels an order after verifying its ownership through the customer ID
-     * derived from the authenticated session.
+     * Cancels an order after verifying ownership through the authenticated user.
+     *
+     * @param orderId identifier of the order to cancel
+     * @param authentication current authentication context
+     * @param redirectAttributes attributes for the redirect response
+     * @return redirect to the customer orders page
      */
     @PostMapping("/orders/{orderId}/cancel")
     public String cancelOrder(
@@ -170,7 +206,10 @@ public class CustomerController {
             Authentication authentication,
             RedirectAttributes redirectAttributes) {
 
-        if (authentication == null || !authentication.isAuthenticated()) return "redirect:/login";
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return "redirect:/login";
+        }
+
         String username = authentication.getName();
 
         try {
@@ -183,20 +222,39 @@ public class CustomerController {
                     "Order cancelled successfully."
             );
 
-        } catch (RuntimeException ex) {
+        } catch (RuntimeException exception) {
             LOGGER.warn(
-                    "Failed to cancel order {} for customer '{}': {}",
+                    "Failed to cancel order {} for customer '{}'",
                     orderId,
                     username,
-                    ex.getMessage()
+                    exception
             );
 
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
-                    ex.getMessage()
+                    getSafeErrorMessage(exception)
             );
         }
 
         return "redirect:/customer/orders";
+    }
+
+    /**
+     * Returns a user-safe error message without exposing internal exception details.
+     *
+     * @param exception exception raised during request processing
+     * @return a safe message suitable for display in the customer interface
+     */
+    private String getSafeErrorMessage(RuntimeException exception) {
+
+        if (exception instanceof ResponseStatusException statusException) {
+            String reason = statusException.getReason();
+
+            if (reason != null && !reason.isBlank()) {
+                return reason;
+            }
+        }
+
+        return "An unexpected error occurred. Please try again later.";
     }
 }

@@ -35,7 +35,7 @@ public class Restaurant {
     @Size(min = 1, max = 100)
     private String address;
 
-    @Column(name = "isOpen", nullable = false)
+    @Column(name = "is_open", nullable = false)
     private boolean isOpen;
 
     @OneToOne // one owner to one restaurant
