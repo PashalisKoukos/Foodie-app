@@ -7,12 +7,15 @@ import gr.dit.hua.Foodie.core.model.OrderType;
 import gr.dit.hua.Foodie.core.model.Restaurant;
 import gr.dit.hua.Foodie.core.model.RestaurantItem;
 import gr.dit.hua.Foodie.core.model.User;
+import gr.dit.hua.Foodie.core.port.CourierPort;
+import gr.dit.hua.Foodie.core.port.dto.CourierDeliveryResponse;
 import gr.dit.hua.Foodie.core.repository.OrderRepository;
 import gr.dit.hua.Foodie.core.repository.RestaurantItemRepository;
 import gr.dit.hua.Foodie.core.repository.RestaurantRepository;
 import gr.dit.hua.Foodie.core.repository.UserRepository;
 import gr.dit.hua.Foodie.core.service.OrderService;
 import gr.dit.hua.Foodie.core.service.event.OrderCreatedEvent;
+import gr.dit.hua.Foodie.core.service.event.OrderReadyEvent;
 import gr.dit.hua.Foodie.core.service.mapper.OrderMapper;
 import gr.dit.hua.Foodie.core.service.model.OrderView;
 import org.springframework.context.ApplicationEventPublisher;
@@ -38,14 +41,16 @@ public class OrderServiceImpl implements OrderService {
     private final RestaurantItemRepository itemRepository;
     private final OrderMapper orderMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final CourierPort courierPort ;
 
-    public OrderServiceImpl(final RestaurantItemRepository itemRepository, final OrderRepository orderRepository, final UserRepository userRepository, final RestaurantRepository restaurantRepository, final OrderMapper orderMapper, final ApplicationEventPublisher eventPublisher) {
+    public OrderServiceImpl(final RestaurantItemRepository itemRepository, final OrderRepository orderRepository, final UserRepository userRepository, final RestaurantRepository restaurantRepository, final OrderMapper orderMapper, final ApplicationEventPublisher eventPublisher, final CourierPort courierPort) {
         this.itemRepository = itemRepository;
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.restaurantRepository = restaurantRepository;
         this.orderMapper = orderMapper;
         this.eventPublisher = eventPublisher;
+        this.courierPort = courierPort ;
     }
 
     /**
@@ -155,7 +160,33 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         if (!order.getStatus().canTransitionTo(newStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Illegal status change from " + order.getStatus() + " to " + newStatus);
         order.setStatus(newStatus);
-        return orderMapper.convertOrderToOrderView(orderRepository.save(order));
+        OrderStatus previousStatus = order.getStatus();
+
+        if (!previousStatus.canTransitionTo(newStatus)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Illegal status change from " + previousStatus + " to " + newStatus
+            );
+        }
+
+        order.setStatus(newStatus);
+        Order savedOrder = orderRepository.save(order);
+
+        if (previousStatus != OrderStatus.READY
+                && newStatus == OrderStatus.READY
+                && savedOrder.getOrderType() == OrderType.DELIVERY) {
+
+            eventPublisher.publishEvent(new OrderReadyEvent(
+                    savedOrder.getId(),
+                    savedOrder.getRestaurant().getAddress(),
+                    savedOrder.getDeliveryAddress(),
+                    savedOrder.getCustomer().getMobilePhoneNumber()
+            ));
+        }
+
+        return orderMapper.convertOrderToOrderView(savedOrder);
+
+
     }
 
     @Override
@@ -188,4 +219,130 @@ public class OrderServiceImpl implements OrderService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found");
         }
     }
+
+    @Override
+    @Transactional
+    public void recordCourierDispatch(
+            final Long orderId,
+            final String trackingId,
+            final String courierStatus,
+            final int estimatedMinutes) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        order.setCourierTrackingId(trackingId);
+        order.setCourierStatus(courierStatus);
+        order.setCourierEstimatedMinutes(estimatedMinutes);
+
+        if (order.getStatus() == OrderStatus.READY) {
+            order.setStatus(OrderStatus.DISPATCH_PENDING);
+        }
+
+        orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional
+    public CourierDeliveryResponse getCourierDelivery(final int orderId) {
+        Order order = orderRepository.findById((long) orderId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        if (order.getCourierTrackingId() == null
+                || order.getCourierTrackingId().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No courier delivery exists for this order"
+            );
+        }
+
+        CourierDeliveryResponse response = courierPort.getDeliveryStatus(order.getCourierTrackingId());
+
+        if (response == null
+                || !order.getId().equals(response.orderId())
+                || !order.getCourierTrackingId().equals(response.trackingId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Courier returned data that does not match the order"
+            );
+        }
+
+        order.setCourierStatus(response.status());
+        order.setCourierEstimatedMinutes(response.estimatedMinutes());
+
+        if ("IN_TRANSIT".equals(response.status())
+                && order.getStatus() == OrderStatus.DISPATCH_PENDING) {
+            order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        } else if ("DELIVERED".equals(response.status())) {
+            if (order.getStatus() == OrderStatus.DISPATCH_PENDING) {
+                order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+            }
+            if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+                order.setStatus(OrderStatus.DELIVERED);
+            }
+        }
+
+        orderRepository.save(order);
+        return response;
+    }
+
+    @Override
+    public void checkCustomerOrderOwnership(final int orderId, final Long customerId) {
+        Order order = orderRepository.findById((long) orderId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        if (!order.getCustomer().getId().equals(customerId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void applyCourierCallback(final CourierDeliveryResponse response) {
+        if (response == null
+                || response.orderId() == null
+                || response.trackingId() == null
+                || !"DELIVERED".equals(response.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid Courier callback"
+            );
+        }
+
+        Order order = orderRepository.findById(response.orderId())
+                .orElseThrow(() ->
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+
+        if (order.getCourierTrackingId() == null
+                || !order.getCourierTrackingId().equals(response.trackingId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Courier tracking ID does not match the order"
+            );
+        }
+
+        order.setCourierStatus(response.status());
+        order.setCourierEstimatedMinutes(response.estimatedMinutes());
+
+        if (order.getStatus() == OrderStatus.DISPATCH_PENDING) {
+            order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+        }
+
+        if (order.getStatus() == OrderStatus.OUT_FOR_DELIVERY) {
+            order.setStatus(OrderStatus.DELIVERED);
+        }
+
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Order cannot be marked delivered from its current status"
+            );
+        }
+
+        orderRepository.save(order);
+    }
+
 }

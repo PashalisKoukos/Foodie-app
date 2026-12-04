@@ -17,12 +17,15 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
-//
-//    @Column(name = "tracking_id", length = 64)
-//    private String trackingId;
-//
-//    @Column(name = "estimated_minutes")
-//    private Integer estimatedMinutes;
+
+    @Column(name = "courier_tracking_id", unique = true, length = 64)
+    private String courierTrackingId;
+
+    @Column(name = "courier_status", length = 32)
+    private String courierStatus;
+
+    @Column(name = "courier_estimated_minutes")
+    private Integer courierEstimatedMinutes;
 
     @ManyToOne(fetch = FetchType.LAZY) // One customer can exist in multiple orders
     @JoinColumn(name = "customer_id", nullable = false)
@@ -153,5 +156,30 @@ public class Order {
 
     public void setOrderType(OrderType orderType) {
         this.orderType = orderType;
+    }
+
+
+    public String getCourierTrackingId() {
+        return courierTrackingId;
+    }
+
+    public void setCourierTrackingId(String courierTrackingId) {
+        this.courierTrackingId = courierTrackingId;
+    }
+
+    public String getCourierStatus() {
+        return courierStatus;
+    }
+
+    public void setCourierStatus(String courierStatus) {
+        this.courierStatus = courierStatus;
+    }
+
+    public Integer getCourierEstimatedMinutes() {
+        return courierEstimatedMinutes;
+    }
+
+    public void setCourierEstimatedMinutes(Integer courierEstimatedMinutes) {
+        this.courierEstimatedMinutes = courierEstimatedMinutes;
     }
 }

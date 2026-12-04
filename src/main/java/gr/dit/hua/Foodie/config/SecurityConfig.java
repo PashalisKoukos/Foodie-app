@@ -49,6 +49,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/client-tokens",
                                 "/api/v1/auth/user-tokens"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/v1/courier/callback").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                 )
                 .exceptionHandling(exh -> exh

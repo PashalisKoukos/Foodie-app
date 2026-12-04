@@ -1,6 +1,7 @@
 
 package gr.dit.hua.Foodie.web.rest;
 
+import gr.dit.hua.Foodie.core.port.dto.CourierDeliveryResponse;
 import gr.dit.hua.Foodie.core.security.ApplicationUserDetails;
 import gr.dit.hua.Foodie.core.service.OrderService;
 import gr.dit.hua.Foodie.core.service.model.OrderView;
@@ -155,4 +156,27 @@ public class OrderResource {
                 .anyMatch(authority ->
                         authority.getAuthority().equals("ROLE_" + role));
     }
+
+    @GetMapping("/{orderId}/delivery")
+    @PreAuthorize("hasRole('CUSTOMER') or hasRole('OWNER') or hasRole('INTEGRATION_READ')")
+    public CourierDeliveryResponse getCourierDelivery(
+            @PathVariable final int orderId,
+            final Authentication authentication) {
+
+        if (hasRole(authentication, "CUSTOMER")) {
+            orderService.checkCustomerOrderOwnership(
+                    orderId,
+                    getUserId(authentication)
+            );
+        } else if (hasRole(authentication, "OWNER")) {
+            orderService.checkOrderOwnership(
+                    orderId,
+                    getUserId(authentication)
+            );
+        }
+
+        return orderService.getCourierDelivery(orderId);
+    }
+
+
 }

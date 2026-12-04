@@ -17,5 +17,4 @@ public record OrderView(
         String deliveryAddress,
         OrderType orderType,
         Instant createdAt
-) {
-}
+) {}
