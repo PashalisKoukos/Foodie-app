@@ -12,6 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+/**
+ * Implements courier operations by calling the external courier API.
+ */
 @Service
 public class CourierPortImpl implements CourierPort {
 
@@ -20,11 +23,7 @@ public class CourierPortImpl implements CourierPort {
     private final String username;
     private final String password;
 
-    public CourierPortImpl(
-            @Qualifier("restTemplate") RestTemplate restTemplate,
-            @Value("${foodie.courier.base-url}") String baseUrl,
-            @Value("${foodie.courier.username}") String username,
-            @Value("${foodie.courier.password}") String password) {
+    public CourierPortImpl(@Qualifier("restTemplate") RestTemplate restTemplate, @Value("${foodie.courier.base-url}") String baseUrl, @Value("${foodie.courier.username}") String username, @Value("${foodie.courier.password}") String password) {
         this.restTemplate = restTemplate;
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.username = username;
@@ -36,8 +35,7 @@ public class CourierPortImpl implements CourierPort {
         HttpHeaders headers = new HttpHeaders();
         headers.setBasicAuth(username, password);
 
-        HttpEntity<CourierDeliveryRequest> entity =
-                new HttpEntity<>(request, headers);
+        HttpEntity<CourierDeliveryRequest> entity = new HttpEntity<>(request, headers);
 
         ResponseEntity<CourierDeliveryResponse> response =
                 restTemplate.exchange(
@@ -47,10 +45,7 @@ public class CourierPortImpl implements CourierPort {
                         CourierDeliveryResponse.class
                 );
 
-        if (response.getBody() == null) {
-            throw new IllegalStateException("Courier returned an empty response");
-        }
-
+        if (response.getBody() == null) throw new IllegalStateException("Courier returned an empty response");
         return response.getBody();
     }
 
@@ -70,10 +65,7 @@ public class CourierPortImpl implements CourierPort {
                         trackingId
                 );
 
-        if (response.getBody() == null) {
-            throw new IllegalStateException("Courier returned an empty response");
-        }
-
+        if (response.getBody() == null) throw new IllegalStateException("Courier returned an empty response");
         return response.getBody();
     }
 }

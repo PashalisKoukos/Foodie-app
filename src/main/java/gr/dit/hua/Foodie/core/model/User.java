@@ -8,6 +8,9 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 
+/**
+ * Represents a Foodie customer or restaurant owner.
+ */
 @Entity
 @Table(name = "foodie_user")
 public class User {
@@ -66,10 +69,8 @@ public class User {
     public void setMobilePhoneNumber(String mobilePhoneNumber) { this.mobilePhoneNumber = mobilePhoneNumber; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
-
     public String getPassword() { return passwordHash; }
     public void setPassword(String password) { this.passwordHash = password; }
-
     public Role getRole() { return role; }
     public Instant getCreatedAt() { return createdAt; }
 }

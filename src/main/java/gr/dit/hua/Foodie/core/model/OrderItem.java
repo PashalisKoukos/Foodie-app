@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
+/**
+ * Represents one menu item and quantity within an order.
+ */
 @Entity
 @Table(name = "foodie_order_item")
 public class OrderItem {

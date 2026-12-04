@@ -8,6 +8,11 @@ import gr.dit.hua.Foodie.core.service.model.OrderView;
 import gr.dit.hua.Foodie.web.rest.model.CreateOrderRequest;
 import gr.dit.hua.Foodie.web.rest.model.UpdateOrderStatusRequest;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,9 +33,14 @@ import java.util.List;
  * GET /restaurant/{restaurantId}
  * PATCH /{orderId}/status
  * POST /{orderId}/cancellation
+ * GET /{orderId}/delivery
  * Ownership checks are delegated to OrderService.
  */
 @RestController
+@Tag(
+        name = "Orders",
+        description = "Create, retrieve, update, and track customer orders."
+)
 @RequestMapping(
         value = "/api/v1/orders",
         produces = MediaType.APPLICATION_JSON_VALUE
@@ -91,13 +101,35 @@ public class OrderResource {
         return orderService.getOrdersByRestaurantId(restaurantId);
     }
 
-    // Updates an order's status after checking restaurant ownership.
-    @PatchMapping(
-            value = "/{orderId}/status",
-            consumes = MediaType.APPLICATION_JSON_VALUE
+    /**
+     * Updates an order's status. When a delivery order transitions to READY,
+     * the application requests a courier delivery after the order transaction
+     * commits. Retrieve the persisted tracking information and estimate using
+     * {@code GET /api/v1/orders/{orderId}/delivery}.
+     *
+     * @param orderId identifier of the order to update
+     * @param request requested order status
+     * @param authentication authenticated user or integration client
+     * @return the order representation after the requested status update
+     */
+    @Operation(
+            summary = "Update an order's status",
+            description = "Transitions an order to a valid next status. For DELIVERY orders, "
+                    + "transitioning to READY triggers courier delivery creation after commit. "
+                    + "Use GET /api/v1/orders/{orderId}/delivery to retrieve the courier tracking ID and estimated arrival time."
     )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order status updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid or missing status"),
+            @ApiResponse(responseCode = "401", description = "Authentication is required"),
+            @ApiResponse(responseCode = "403", description = "The caller cannot update this order"),
+            @ApiResponse(responseCode = "404", description = "Order not found"),
+            @ApiResponse(responseCode = "409", description = "The status transition is not allowed. Conflict")
+    })
+    @PatchMapping(value = "/{orderId}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('OWNER') or hasRole('INTEGRATION_WRITE')")
     public ResponseEntity<OrderView> updateOrderStatus(
+            @Parameter(description = "ID of the order whose status will be changed", example = "1")
             @PathVariable final int orderId,
             @Valid @RequestBody final UpdateOrderStatusRequest request,
             final Authentication authentication) {
@@ -157,24 +189,40 @@ public class OrderResource {
                         authority.getAuthority().equals("ROLE_" + role));
     }
 
+    /**
+     * Retrieves the current courier status, tracking identifier, and estimated
+     * delivery time for an order that has already been dispatched to the courier.
+     *
+     * @param orderId identifier of the order to inspect
+     * @param authentication authenticated user or integration client
+     * @return the courier tracking and estimate response
+     */
+    @Operation(
+            summary = "Get courier delivery status and estimation arrival time",
+            description = "Returns the tracking ID, courier status, and estimated minutes for an "
+                    + "existing delivery. A courier delivery is created when a DELIVERY order becomes READY. "
+                    + "Call this endpoint after the READY transition has completed."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Courier delivery information returned"),
+            @ApiResponse(responseCode = "401", description = "Authentication is required"),
+            @ApiResponse(responseCode = "403", description = "The caller cannot view this order"),
+            @ApiResponse(responseCode = "404", description = "Order not found"),
+            @ApiResponse(responseCode = "409", description = "No courier delivery exists for this order"),
+            @ApiResponse(responseCode = "502", description = "Courier returned inconsistent data")
+    })
     @GetMapping("/{orderId}/delivery")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('OWNER') or hasRole('INTEGRATION_READ')")
     public CourierDeliveryResponse getCourierDelivery(
+            @Parameter(description = "ID of the order to retrieve courier details for", example = "1")
             @PathVariable final int orderId,
             final Authentication authentication) {
 
         if (hasRole(authentication, "CUSTOMER")) {
-            orderService.checkCustomerOrderOwnership(
-                    orderId,
-                    getUserId(authentication)
-            );
+            orderService.checkCustomerOrderOwnership(orderId, getUserId(authentication));
         } else if (hasRole(authentication, "OWNER")) {
-            orderService.checkOrderOwnership(
-                    orderId,
-                    getUserId(authentication)
-            );
+            orderService.checkOrderOwnership(orderId, getUserId(authentication));
         }
-
         return orderService.getCourierDelivery(orderId);
     }
 

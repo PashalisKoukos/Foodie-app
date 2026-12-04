@@ -21,6 +21,7 @@ import gr.dit.hua.Foodie.core.service.model.OrderView;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -71,21 +72,12 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderView createOrder(final Long customerId, final Long restaurantId, final List<Long> itemIds, final OrderType orderType, final String deliveryAddress) {
 
-        if (customerId == null || customerId <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid customer ID is required");
-        }
-        if (restaurantId == null || restaurantId <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid restaurant ID is required");
-        }
-        if (itemIds == null || itemIds.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one item is required");
-        }
-        if (itemIds.stream().anyMatch(itemId -> itemId == null || itemId <= 0)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "All item IDs must be positive");
-        }
-        if (orderType == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order type is required");
-        }
+        if (customerId == null || customerId <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid customer ID is required");
+        if (restaurantId == null || restaurantId <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid restaurant ID is required");
+        if (itemIds == null || itemIds.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one item is required");
+        if (itemIds.stream().anyMatch(itemId -> itemId == null || itemId <= 0)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "All item IDs must be positive");
+        if (orderType == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order type is required");
+
 
         User customer = userRepository.findById(customerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
         Restaurant restaurant = restaurantRepository.findById(restaurantId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Restaurant not found"));
@@ -153,29 +145,24 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderView updateOrderStatus(final int orderId, final OrderStatus newStatus) {
-        if (newStatus == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is required");
-        }
+        if (newStatus == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is required");
+        Order order = orderRepository.findById((long) orderId).orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Order not found"
+                        ));
 
-        Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
-        if (!order.getStatus().canTransitionTo(newStatus)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Illegal status change from " + order.getStatus() + " to " + newStatus);
-        order.setStatus(newStatus);
+        // Keep the original status to detect the transition to READY.
         OrderStatus previousStatus = order.getStatus();
 
         if (!previousStatus.canTransitionTo(newStatus)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Illegal status change from " + previousStatus + " to " + newStatus
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Illegal status change from " + previousStatus + " to " + newStatus);
         }
 
         order.setStatus(newStatus);
         Order savedOrder = orderRepository.save(order);
 
-        if (previousStatus != OrderStatus.READY
-                && newStatus == OrderStatus.READY
-                && savedOrder.getOrderType() == OrderType.DELIVERY) {
-
+        if (previousStatus != OrderStatus.READY && newStatus == OrderStatus.READY && savedOrder.getOrderType() == OrderType.DELIVERY) {
             eventPublisher.publishEvent(new OrderReadyEvent(
                     savedOrder.getId(),
                     savedOrder.getRestaurant().getAddress(),
@@ -185,8 +172,6 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return orderMapper.convertOrderToOrderView(savedOrder);
-
-
     }
 
     @Override
@@ -221,16 +206,10 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    @Transactional
-    public void recordCourierDispatch(
-            final Long orderId,
-            final String trackingId,
-            final String courierStatus,
-            final int estimatedMinutes) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW) /*REQUIRED FOR SAVING IN DB AFTER THE UPDATE STATUS*/
+    public void recordCourierDispatch(final Long orderId, final String trackingId, final String courierStatus, final int estimatedMinutes) {
 
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
         order.setCourierTrackingId(trackingId);
         order.setCourierStatus(courierStatus);
@@ -246,12 +225,9 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public CourierDeliveryResponse getCourierDelivery(final int orderId) {
-        Order order = orderRepository.findById((long) orderId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
-        if (order.getCourierTrackingId() == null
-                || order.getCourierTrackingId().isBlank()) {
+        if (order.getCourierTrackingId() == null || order.getCourierTrackingId().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "No courier delivery exists for this order"
@@ -260,9 +236,7 @@ public class OrderServiceImpl implements OrderService {
 
         CourierDeliveryResponse response = courierPort.getDeliveryStatus(order.getCourierTrackingId());
 
-        if (response == null
-                || !order.getId().equals(response.orderId())
-                || !order.getCourierTrackingId().equals(response.trackingId())) {
+        if (response == null || !order.getId().equals(response.orderId()) || !order.getCourierTrackingId().equals(response.trackingId())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Courier returned data that does not match the order"
@@ -272,8 +246,7 @@ public class OrderServiceImpl implements OrderService {
         order.setCourierStatus(response.status());
         order.setCourierEstimatedMinutes(response.estimatedMinutes());
 
-        if ("IN_TRANSIT".equals(response.status())
-                && order.getStatus() == OrderStatus.DISPATCH_PENDING) {
+        if ("IN_TRANSIT".equals(response.status()) && order.getStatus() == OrderStatus.DISPATCH_PENDING) {
             order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         } else if ("DELIVERED".equals(response.status())) {
             if (order.getStatus() == OrderStatus.DISPATCH_PENDING) {
@@ -290,9 +263,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public void checkCustomerOrderOwnership(final int orderId, final Long customerId) {
-        Order order = orderRepository.findById((long) orderId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = orderRepository.findById((long) orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
         if (!order.getCustomer().getId().equals(customerId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
@@ -302,22 +273,16 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void applyCourierCallback(final CourierDeliveryResponse response) {
-        if (response == null
-                || response.orderId() == null
-                || response.trackingId() == null
-                || !"DELIVERED".equals(response.status())) {
+        if (response == null || response.orderId() == null || response.trackingId() == null || !"DELIVERED".equals(response.status())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Invalid Courier callback"
             );
         }
 
-        Order order = orderRepository.findById(response.orderId())
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        Order order = orderRepository.findById(response.orderId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
-        if (order.getCourierTrackingId() == null
-                || !order.getCourierTrackingId().equals(response.trackingId())) {
+        if (order.getCourierTrackingId() == null || !order.getCourierTrackingId().equals(response.trackingId())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Courier tracking ID does not match the order"

@@ -87,6 +87,20 @@
                     </strong>
                 </p>
 
+                <p th:if="${order.orderType.name() == 'DELIVERY'}">
+                    Estimated delivery time:
+                    <strong th:if="${order.courierEstimatedMinutes != null}"
+                            th:text="|${order.courierEstimatedMinutes} mins|">
+                        30 minutes
+                    </strong>
+                    <strong th:if="${order.courierEstimatedMinutes == null and order.status.name() != 'READY'}">
+                        Available once the order is ready
+                    </strong>
+                    <strong th:if="${order.courierEstimatedMinutes == null and order.status.name() == 'READY'}">
+                        Estimation time not available
+                    </strong>
+                </p>
+
                 <p>
                     Created:
                     <span th:text="${order.createdAt}">Date</span>
@@ -104,9 +118,7 @@
                 </form>
 
             </div>
-
         </div>
-
     </main>
 </body>
 </html>

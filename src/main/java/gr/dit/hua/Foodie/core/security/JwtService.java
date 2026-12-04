@@ -18,6 +18,9 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Creates and validates signed JSON Web Tokens.
+ */
 @Service
 public class JwtService {
 

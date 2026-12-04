@@ -7,6 +7,9 @@ import jakarta.validation.constraints.Positive;
 
 import java.util.List;
 
+/**
+ * Contains the customer, restaurant, items, and delivery details for a new order.
+ */
 public record CreateOrderRequest(
 
         @NotNull(message = "Customer ID is required")

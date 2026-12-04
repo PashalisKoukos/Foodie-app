@@ -23,6 +23,9 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Authenticates REST requests using bearer JWTs.
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
@@ -75,7 +78,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        // Εκτός try/catch: τα 403 του authorization δεν γίνονται 401.
+        // Keep authorization failures separate so forbidden requests are not reported as unauthenticated.
         filterChain.doFilter(request, response);
     }
 

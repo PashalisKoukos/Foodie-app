@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" th:href="@{../static/img/ico.png}"/>
+    <link rel="icon" type="image/png" th:href="@{img/ico.png}"/>
     <title>Foodie - Owner Panel</title>
     <style> /*CSS added by AI for better UI*/
         :root {
@@ -193,6 +193,22 @@
             cursor: pointer;
             transition: background-color 0.2s ease, transform 0.15s ease;
         }
+
+    .switch-btn.btn-closed {
+        background-color: var(--danger);
+    }
+
+    .switch-btn.btn-closed:hover {
+        background-color: var(--danger-hover);
+    }
+
+    .switch-btn.btn-open {
+        background-color: var(--success);
+    }
+
+    .switch-btn.btn-open:hover {
+        background-color: var(--success-hover);
+    }
 
         .switch-btn:hover {
             transform: translateY(-1px);

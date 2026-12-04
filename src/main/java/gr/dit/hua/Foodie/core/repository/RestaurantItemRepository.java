@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * Provides database access to restaurant menu items.
+ */
 @Repository
 public interface RestaurantItemRepository extends JpaRepository<RestaurantItem, Long> {
     // find all food items that belongs to a single restaurant

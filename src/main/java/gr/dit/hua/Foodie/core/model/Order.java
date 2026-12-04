@@ -9,6 +9,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents a customer order and its courier tracking information.
+ */
 @Entity
 @Table(name = "foodie_order")
 public class Order {

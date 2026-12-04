@@ -36,7 +36,7 @@ public class OrderMapper {
         }
 
         return new OrderView(
-                (long) order.getId(),
+                order.getId(),
                 order.getCustomer().getUsername(),
                 order.getRestaurant().getName(),
                 itemViews,
@@ -44,15 +44,17 @@ public class OrderMapper {
                 order.getStatus(),
                 order.getDeliveryAddress(),
                 order.getOrderType(),
-                order.getCreatedAt()
+                order.getCreatedAt(),
+                order.getCourierTrackingId(),
+                order.getCourierStatus(),
+                order.getCourierEstimatedMinutes()
         );
     }
 
     // One order line: the name comes from the menu item, while the price is the one
     // saved when the order was placed, so later price changes do not affect it
     private OrderItemView convertOrderItemToOrderItemView(OrderItem line) {
-        BigDecimal lineTotal = line.getUnitPrice()
-                .multiply(BigDecimal.valueOf(line.getQuantity()));
+        BigDecimal lineTotal = line.getUnitPrice().multiply(BigDecimal.valueOf(line.getQuantity()));
         return new OrderItemView(
                 line.getId(),
                 line.getItem().getName(),

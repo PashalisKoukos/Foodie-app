@@ -35,19 +35,19 @@ public class RestaurantResource {
         this.restaurantService = restaurantService;
     }
 
-    // Returns all restaurants available in the system.
+    /** Returns all restaurants available in the system. */
     @GetMapping
     public List<RestaurantView> restaurants() {return restaurantService.getAllRestaurants();}
 
-    // Returns restaurants matching the given region.
+    /** Returns restaurants matching the specified region. */
     @GetMapping("/region/{region}")
     public List<RestaurantView> restaurantsByRegion(@PathVariable final String region) {return restaurantService.getRestaurantsByRegion(region);}
 
-    // Returns restaurants matching the given cuisine.
+    /** Returns restaurants serving the specified cuisine. */
     @GetMapping("/cuisine/{cuisine}")
     public List<RestaurantView> restaurantsByCuisine(@PathVariable final String cuisine) {return restaurantService.getRestaurantsByCuisine(cuisine);}
 
-    // Returns a single restaurant by ID or 404 Not Found if absent.
+    /** Returns one restaurant by ID, or HTTP 404 when it does not exist. */
     @GetMapping("/{restaurantId}")
     public ResponseEntity<RestaurantView> restaurantById(@PathVariable final Long restaurantId) {
         return restaurantService.getRestaurantById(restaurantId)
