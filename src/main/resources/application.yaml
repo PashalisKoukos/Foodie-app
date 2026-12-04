@@ -9,7 +9,7 @@ spring:
     password: ${DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: update
     open-in-view: false
   flyway:
     enabled: true
@@ -47,6 +47,12 @@ foodie:
     connect-timeout-ms: ${NOC_CONNECT_TIMEOUT_MS:2000}
     read-timeout-ms: ${NOC_READ_TIMEOUT_MS:3000}
     max-get-retries: ${NOC_MAX_GET_RETRIES:2}
+  courier:
+      base-url: ${COURIER_BASE_URL:http://localhost:8082}
+      username: ${COURIER_API_USERNAME}
+      password: ${COURIER_API_PASSWORD}
+      callback-url: ${FOODIE_CALLBACK_URL:http://localhost:8080/api/v1/courier/callback}
+      callback-token: ${COURIER_CALLBACK_TOKEN}
 
 # Custom Application Properties.
 app:
@@ -55,3 +61,4 @@ app:
     audience: "external-systems"
     secret: "${JWT_SECRET}" # openssl rand -base64 32
     ttl-minutes: 60
+
