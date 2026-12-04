@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/**
+ * Provides database access to application user entities.
+ */
 // Data access for User. Spring Data generates the implementation at startup,
 // and the queries below are built from the method names.
 @Repository

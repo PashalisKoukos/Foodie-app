@@ -21,6 +21,9 @@ import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
+/**
+ * Converts REST API exceptions into consistent error responses.
+ */
 @RestControllerAdvice(basePackages = "gr.dit.hua.Foodie.web.rest")
 @Order(1)
 public class GlobalErrorHandlerRestControllerAdvice {

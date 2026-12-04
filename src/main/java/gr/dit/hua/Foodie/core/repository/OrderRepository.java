@@ -6,6 +6,9 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/**
+ * Provides database access to Foodie order entities.
+ */
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     // find order by customer

@@ -7,6 +7,9 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Provides database access to restaurant entities.
+ */
 @Repository
 public interface RestaurantRepository extends JpaRepository<Restaurant, Long> {
     // find restaurants by region

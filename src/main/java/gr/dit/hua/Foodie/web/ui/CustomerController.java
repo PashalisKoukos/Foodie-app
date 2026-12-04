@@ -119,7 +119,8 @@ public class CustomerController {
             @RequestParam(name = "orderType", defaultValue = "PICKUP") OrderType orderType,
             @RequestParam(name = "deliveryAddress", required = false) String deliveryAddress,
             Authentication authentication,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
         model.addAttribute("restaurants", restaurantService.getAllRestaurants());
 
@@ -154,7 +155,11 @@ public class CustomerController {
                     deliveryAddress
             );
 
-            model.addAttribute("successMessage", "Order placed successfully!");
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Order placed successfully!"
+            );
+            return "redirect:/customer/orders";
 
         } catch (RuntimeException exception) {
             LOGGER.warn(

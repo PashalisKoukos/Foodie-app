@@ -1,5 +1,8 @@
 package gr.dit.hua.Foodie.core.port.dto;
 
+/**
+ * Contains the result of phone-number validation.
+ */
 public record PhoneNumberValidationResult(
         String raw,
         boolean valid,

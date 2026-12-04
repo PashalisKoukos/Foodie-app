@@ -32,7 +32,7 @@ public class RestaurantItemResource {
         this.restaurantItemService = restaurantItemService;
     }
 
-    // Returns all menu items belonging to the given restaurant ID.
+    /** Returns all menu items belonging to the specified restaurant. */
     @GetMapping
     public List<RestaurantItemView> getItems(@PathVariable final Long restaurantId) {return restaurantItemService.getItemsByRestaurantId(restaurantId);}
 }

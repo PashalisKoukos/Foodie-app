@@ -4,6 +4,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+/**
+ * Contains the information submitted during customer registration.
+ */
 public record RegistrationRequest(
         @NotBlank(message = "Username cannot be blank")
         @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")

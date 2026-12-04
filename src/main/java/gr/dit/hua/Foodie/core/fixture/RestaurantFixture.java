@@ -24,6 +24,9 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Locale;
 
+/**
+ * Seeds sample restaurants and menu items for local development.
+ */
 @Component
 @Order(2)
 public class RestaurantFixture implements CommandLineRunner {
@@ -69,7 +72,7 @@ public class RestaurantFixture implements CommandLineRunner {
 
         LOGGER.info("Seeding restaurants and menu items for {} owners...", owners.size());
 
-        // Load menu items from JSON ( ΑΙ provided )
+        // Load sample menu items from the JSON resource.
         Map<String, List<MenuItemData>> menuData = objectMapper.readValue(new ClassPathResource("dishes.json").getInputStream(), new TypeReference<Map<String, List<MenuItemData>>>() {});
 
         final Faker faker = new Faker(

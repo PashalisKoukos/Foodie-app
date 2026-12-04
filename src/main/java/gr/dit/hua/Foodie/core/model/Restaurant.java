@@ -9,6 +9,9 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+/**
+ * Represents a restaurant, its owner, menu, and operating details.
+ */
 @Entity
 @Table(name = "foodie_restaurant")
 public class Restaurant {

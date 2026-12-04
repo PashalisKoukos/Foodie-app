@@ -8,6 +8,9 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.Instant;
 
+/**
+ * Represents a menu item offered by a restaurant.
+ */
 @Entity
 @Table(name = "foodie_restaurant_items")
 public class RestaurantItem {
@@ -17,7 +20,7 @@ public class RestaurantItem {
     @Column(name = "id")
     private Long id;
 
-    // Αφαίρεσα το unique = true για να μπορούν διαφορετικά εστιατόρια να έχουν π.χ. "Burger"
+    // Item names are unique only within a restaurant, not across the whole system.
     @Column(name = "item_name", nullable = false, length = 255)
     @NotBlank(message = "A restaurant item must have a name")
     private String name;
@@ -33,7 +36,7 @@ public class RestaurantItem {
     @Column(name = "available", nullable = false)
     private boolean available;
 
-    // ΔΙΟΡΘΩΣΗ: Από @OneToOne σε @ManyToOne (Πολυάριθμα items ανήκουν σε 1 εστιατόριο)
+    // A restaurant may offer many items, while each item belongs to one restaurant.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurant_id", nullable = false)
     private Restaurant restaurantBelongsTo;

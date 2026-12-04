@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Handles restaurant menu pages in the web interface.
+ */
 // Public pages about restaurants. It talks only to services, never to repositories.
 @Controller
 public class RestaurantController {

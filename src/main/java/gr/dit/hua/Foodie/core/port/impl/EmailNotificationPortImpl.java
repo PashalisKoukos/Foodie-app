@@ -18,8 +18,6 @@ import java.io.UnsupportedEncodingException;
  */
 @Service
 public class EmailNotificationPortImpl implements EmailNotificationPort {
-
-
     private final JavaMailSender mailSender;
     private final String fromAddress;
     private final String senderName;
@@ -27,8 +25,7 @@ public class EmailNotificationPortImpl implements EmailNotificationPort {
     /**
      * Constructs the email notification adapter with configured sender details.
      */
-    public EmailNotificationPortImpl(JavaMailSender mailSender, @Value("${spring.mail.username:foodie.hua.dit.notifications@gmail.com}") String fromAddress,
-                                     @Value("${app.mail.sender-name:Foodie}") String senderName) {
+    public EmailNotificationPortImpl(JavaMailSender mailSender, @Value("${spring.mail.username:foodie.hua.dit.notifications@gmail.com}") String fromAddress, @Value("${app.mail.sender-name:Foodie}") String senderName) {
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
         this.senderName = senderName;
@@ -56,7 +53,7 @@ public class EmailNotificationPortImpl implements EmailNotificationPort {
             helper.setTo(to);
             helper.setSubject(subject);
 
-            //! ----------- ΑΙ helped us with this format -------------------
+            // Build the message as a plain-text email.
             // Escape HTML special characters and convert newlines to <br> for safe rendering
             String escapedBody = body
                     .replace("&", "&amp;")

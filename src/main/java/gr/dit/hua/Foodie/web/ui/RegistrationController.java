@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 
+/**
+ * Handles customer registration requests from the web interface.
+ */
 @Controller
 public class RegistrationController {
 
@@ -39,7 +42,7 @@ public class RegistrationController {
             return "register";
         }
 
-        // Κλήση του service που επιστρέφει RegistrationResult
+        // Delegate registration and receive a structured result.
         RegistrationResult registrationResult = this.userService.register(registrationRequest);
 
         if (registrationResult.created()) {
@@ -47,7 +50,7 @@ public class RegistrationController {
             return "redirect:/login?success";
         }
 
-        // Αν απέτυχε, περνάμε το μήνυμα λάθους (reason) πίσω στη φόρμα
+        // Return the failure reason to the registration form.
         model.addAttribute("registrationRequest", registrationRequest);
         model.addAttribute("errorMessage", registrationResult.reason());
         return "register";

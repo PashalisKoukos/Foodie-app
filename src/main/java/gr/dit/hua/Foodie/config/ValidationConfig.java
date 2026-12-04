@@ -11,6 +11,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ValidationConfig {
 
+    /**
+     * Builds the Jakarta Bean Validation validator used by request validation.
+     *
+     * @return the default validator
+     */
     @SuppressWarnings("resource")
     @Bean
     public Validator validator() {

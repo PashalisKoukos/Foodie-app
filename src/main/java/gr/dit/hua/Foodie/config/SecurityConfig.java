@@ -108,6 +108,13 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Exposes Spring Security's authentication manager for user login.
+     *
+     * @param configuration Spring Security authentication configuration
+     * @return the configured authentication manager
+     * @throws Exception if the authentication manager cannot be created
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {return configuration.getAuthenticationManager();}
 }

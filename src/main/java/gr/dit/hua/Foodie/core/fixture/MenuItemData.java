@@ -2,6 +2,9 @@ package gr.dit.hua.Foodie.core.fixture;
 
 import java.math.BigDecimal;
 
+/**
+ * Represents menu item data loaded from the restaurant fixture resource.
+ */
 public class MenuItemData {
 
     private String name;

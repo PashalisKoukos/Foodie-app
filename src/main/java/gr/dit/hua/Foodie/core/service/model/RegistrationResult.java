@@ -1,5 +1,8 @@
 package gr.dit.hua.Foodie.core.service.model;
 
+/**
+ * Describes whether registration succeeded and any failure reason.
+ */
 public record RegistrationResult(
         boolean created,
         String reason

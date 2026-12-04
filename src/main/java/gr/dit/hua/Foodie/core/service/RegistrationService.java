@@ -8,5 +8,6 @@ import gr.dit.hua.Foodie.core.service.model.RegistrationResult;
  */
 public interface RegistrationService {
 
+    /** Registers a customer and reports success or the validation failure. */
     RegistrationResult register(final RegistrationRequest request);
 }
