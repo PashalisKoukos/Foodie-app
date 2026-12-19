@@ -1,6 +1,7 @@
 
 package gr.dit.hua.Foodie.web.ui;
 
+import gr.dit.hua.Foodie.core.model.OrderStatus;
 import gr.dit.hua.Foodie.core.model.OrderType;
 import gr.dit.hua.Foodie.core.service.OrderService;
 import gr.dit.hua.Foodie.core.service.RestaurantItemService;
@@ -176,7 +177,8 @@ public class CustomerController {
     }
 
     /**
-     * Displays the orders belonging to the authenticated customer.
+     * Displays the customer's orders, refreshing active courier deliveries
+     * when the page is loaded. Keeps stored information if the courier is unavailable.
      *
      * @param authentication current authentication context
      * @param model MVC model
@@ -192,6 +194,27 @@ public class CustomerController {
         Long customerId = userService.getUserIdByUsername(authentication.getName());
 
         List<OrderView> orders = orderService.getOrdersByCustomerId(customerId);
+        boolean refreshed = false;
+        for (OrderView order : orders) {
+            if (order.orderType() != OrderType.DELIVERY
+                    || order.courierTrackingId() == null || order.courierTrackingId().isBlank()
+                    || (order.status() != OrderStatus.DISPATCH_PENDING
+                    && order.status() != OrderStatus.OUT_FOR_DELIVERY)) {
+                continue;
+            }
+
+            try {
+                orderService.getCourierDelivery(Math.toIntExact(order.id()));
+                refreshed = true;
+            } catch (RuntimeException exception) {
+                LOGGER.warn("Could not refresh courier delivery for order {}", order.id(), exception);
+            }
+        }
+
+        // Reload the views after successful updates so the cards show the latest values.
+        if (refreshed) {
+            orders = orderService.getOrdersByCustomerId(customerId);
+        }
         model.addAttribute("orders", orders);
 
         return "customer/orders";
