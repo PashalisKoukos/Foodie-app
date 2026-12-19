@@ -11,8 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.util.Objects;
-
 /**
  * Requests a courier after a delivery order has been committed as ready.
  */
@@ -31,8 +29,8 @@ public class OrderReadyCourierListener {
     }
 
     /**
-     * Creates the courier delivery, stores the POST response, then fetches and
-     * stores the latest courier estimate using GET.
+     * Creates the courier delivery and stores its initial tracking information.
+     * Later updates can be requested through the delivery endpoint.
      *
      * @param event details of the order that became ready
      */
@@ -52,8 +50,7 @@ public class OrderReadyCourierListener {
         // POST: create the delivery.
         CourierDeliveryResponse created = courierPort.requestDelivery(request);
 
-        // Save the POST response first, so the tracking ID and initial estimate
-        // are not lost if the following GET fails.
+        // Store the initial tracking ID and estimate from the POST response.
         orderService.recordCourierDispatch(
                 event.orderId(),
                 created.trackingId(),
@@ -67,40 +64,5 @@ public class OrderReadyCourierListener {
                 created.estimatedMinutes()
         );
 
-        // GET: fetch the latest status and estimated delivery time.
-        final CourierDeliveryResponse latest;
-
-        try {
-            latest = courierPort.getDeliveryStatus(created.trackingId());
-        } catch (RuntimeException exception) {
-            LOGGER.warn(
-                    "Could not refresh courier estimate for order {}. Keeping the estimate from POST.",
-                    event.orderId(),
-                    exception
-            );
-            return;
-        }
-
-        if (latest == null || !Objects.equals(created.trackingId(), latest.trackingId()) || !Objects.equals(event.orderId(), latest.orderId())) {
-            LOGGER.warn(
-                    "Courier GET returned data that does not match order {}. Keeping the estimate from POST.",
-                    event.orderId()
-            );
-            return;
-        }
-
-        // Save the latest values returned by GET.
-        orderService.recordCourierDispatch(
-                event.orderId(),
-                latest.trackingId(),
-                latest.status(),
-                latest.estimatedMinutes()
-        );
-        LOGGER.info(
-                "Courier status refreshed for order {} with status={} estimatedMinutes={}",
-                event.orderId(),
-                latest.status(),
-                latest.estimatedMinutes()
-        );
     }
 }
