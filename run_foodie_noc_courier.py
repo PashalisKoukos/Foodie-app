@@ -43,7 +43,7 @@ def mvnw_executable(project_dir: Path) -> str:
 
 
 base_dir = Path(__file__).resolve().parent
-postgres_dir = base_dir / "Foodie"
+postgres_dir = base_dir / "Foodie-app"
 
 subprocess.run(["docker", "compose", "up", "-d"], cwd=postgres_dir, check=True)
 wait_for_port("localhost", 5432)

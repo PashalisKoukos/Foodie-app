@@ -1,52 +1,87 @@
 package gr.dit.hua.Foodie.core.service.event;
 
-import gr.dit.hua.Foodie.core.port.SmsNotificationPort;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import gr.dit.hua.Foodie.core.port.dto.OrderSmsMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.UUID;
 
-/**
- * Sends an order confirmation SMS only after the order transaction commits.
- */
 @Component
 public class OrderCreatedSmsListener {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderCreatedSmsListener.class);
-    private final SmsNotificationPort smsNotificationPort;
 
-    public OrderCreatedSmsListener(final SmsNotificationPort smsNotificationPort) {this.smsNotificationPort = smsNotificationPort;}
+    private final RabbitTemplate rabbitTemplate;
+    private final ObjectMapper objectMapper;
+    private final String queueName;
 
-    /**
-     * Sends a confirmation SMS after a successful order commit. Missing phone
-     * numbers and delivery failures are logged without changing the order result.
-     *
-     * @param event committed order details used to build the confirmation message
-     */
+    public OrderCreatedSmsListener(
+            RabbitTemplate rabbitTemplate,
+            ObjectMapper objectMapper,
+            @Value("${app.messaging.order-sms-queue}") String queueName) {
+        this.rabbitTemplate = rabbitTemplate;
+        this.objectMapper = objectMapper;
+        this.queueName = queueName;
+    }
+
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void sendConfirmation(final OrderCreatedEvent event) {
+    public void sendConfirmation(OrderCreatedEvent event) {
         if (event.customerPhone() == null || event.customerPhone().isBlank()) {
-            LOGGER.warn("Order confirmation SMS skipped because order {} has no customer phone number.", event.orderId());
+            LOGGER.warn("Order SMS skipped because order {} has no customer phone number.",
+                    event.orderId());
             return;
         }
 
-        String amount = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("el-GR")).format(event.totalPrice());
-        String message = "Ευχαριστούμε για την παραγγελία σας από το "
+        String requestId = MDC.get("requestId");
+        final String correlationId =
+                requestId == null || requestId.isBlank()
+                        ? UUID.randomUUID().toString()
+                        : requestId;
+
+        String amount = NumberFormat
+                .getCurrencyInstance(Locale.forLanguageTag("el-GR"))
+                .format(event.totalPrice());
+
+        String content = "Thank you for your order from "
                 + event.restaurantName()
-                + ". Το ποσό της χρέωσης είναι "
+                + ". The charge is: "
                 + amount
                 + ".";
 
-        try {
-            boolean sent = smsNotificationPort.sendSms(event.customerPhone(), message);
-            if (!sent) LOGGER.warn("Order confirmation SMS was not sent for order {}.", event.orderId());
+        OrderSmsMessage message = new OrderSmsMessage(
+                event.orderId(),
+                correlationId,
+                event.customerPhone(),
+                content
+        );
 
-        } catch (Exception exception) {
-            LOGGER.warn("Order confirmation SMS delivery failed for order {}. The order remains successful.", event.orderId(), exception);
+        try {
+            String json = objectMapper.writeValueAsString(message);
+
+            rabbitTemplate.convertAndSend(
+                    "",
+                    queueName,
+                    json,
+                    rabbitMessage -> {
+                        rabbitMessage.getMessageProperties()
+                                .setCorrelationId(correlationId);
+                        return rabbitMessage;
+                    }
+            );
+
+            LOGGER.info("order_sms_queued orderId={} correlationId={}", event.orderId(), correlationId);
+        } catch (JsonProcessingException | org.springframework.amqp.AmqpException exception) {
+            LOGGER.error("Order SMS could not be queued orderId={} correlationId={}", event.orderId(), correlationId, exception);
         }
     }
 }
