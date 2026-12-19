@@ -4,6 +4,7 @@ import gr.dit.hua.Foodie.core.port.PhoneNumberPort;
 import gr.dit.hua.Foodie.core.port.dto.PhoneNumberValidationResult;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -31,6 +32,7 @@ public class PhoneNumberPortImpl implements PhoneNumberPort {
     }
 
     @Override
+    @Cacheable(value = "phoneValidation", key = "#rawPhoneNumber")
     public PhoneNumberValidationResult validate(final String rawPhoneNumber) {
         if (rawPhoneNumber == null) throw new NullPointerException();
         if (rawPhoneNumber.isBlank()) throw new IllegalArgumentException();
