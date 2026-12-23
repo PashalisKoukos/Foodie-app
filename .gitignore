@@ -19,6 +19,8 @@ target/
 *.iml
 *.ipr
 .env
+__pycache__/
+*.py[cod]
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
