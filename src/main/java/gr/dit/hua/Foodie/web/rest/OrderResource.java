@@ -51,7 +51,13 @@ public class OrderResource {
 
     public OrderResource(final OrderService orderService) {this.orderService = orderService;}
 
-    // Creates a new order and ensures customers can only order for themselves.
+    /**
+     * Creates an order. Customers may only submit their own customer ID.
+     *
+     * @param request validated order details
+     * @param authentication current user or integration client
+     * @return HTTP 201 with the created order
+     */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('INTEGRATION_WRITE')")
     public ResponseEntity<OrderView> createOrder(@Valid @RequestBody final CreateOrderRequest request, final Authentication authentication) {
@@ -74,7 +80,13 @@ public class OrderResource {
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
-    // Returns orders belonging to a customer.
+    /**
+     * Returns a customer's orders after checking access to the requested ID.
+     *
+     * @param customerId customer to query
+     * @param authentication current user or integration client
+     * @return matching orders
+     */
     @GetMapping("/customer/{customerId}")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('INTEGRATION_READ')")
     public List<OrderView> getOrdersByCustomer(@PathVariable final Long customerId, final Authentication authentication) {
@@ -86,7 +98,13 @@ public class OrderResource {
         return orderService.getOrdersByCustomerId(customerId);
     }
 
-    // Returns orders belonging to a restaurant after checking owner access.
+    /**
+     * Returns restaurant orders after checking ownership for owner accounts.
+     *
+     * @param restaurantId restaurant to query
+     * @param authentication current user or integration client
+     * @return matching orders
+     */
     @GetMapping("/restaurant/{restaurantId}")
     @PreAuthorize("hasRole('OWNER') or hasRole('INTEGRATION_READ')")
     public List<OrderView> getOrdersByRestaurant(@PathVariable final Long restaurantId, final Authentication authentication) {
@@ -146,7 +164,15 @@ public class OrderResource {
         return ResponseEntity.ok(updatedOrder);
     }
 
-    // Cancels an order using the authenticated customer or integration customer ID.
+    /**
+     * Cancels an eligible order using the authenticated customer ID or the
+     * customer ID supplied by an integration client.
+     *
+     * @param orderId order to cancel
+     * @param customerId customer ID for integration clients
+     * @param authentication current user or integration client
+     * @return the updated order
+     */
     @PostMapping("/{orderId}/cancellation")
     @PreAuthorize("hasRole('CUSTOMER') or hasRole('INTEGRATION_WRITE')")
     public ResponseEntity<OrderView> cancelOrder(

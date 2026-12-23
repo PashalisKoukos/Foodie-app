@@ -8,7 +8,13 @@ public enum OrderStatus {
     PENDING, ACCEPTED, REJECTED, CANCELLED, PREPARING, READY,
     DISPATCH_PENDING, OUT_FOR_DELIVERY, DELIVERED, COMPLETED;
 
-    // Which statuses may follow this one (BR5). OUT_FOR_DELIVERY can only become DELIVERED (BR3).
+    /**
+     * Checks whether an order may move directly from this status to another.
+     * Terminal statuses do not allow further transitions.
+     *
+     * @param next proposed next status
+     * @return true when the transition is permitted
+     */
     public boolean canTransitionTo(OrderStatus next) {
         return switch (this) {
             case PENDING -> next == ACCEPTED || next == REJECTED || next == CANCELLED;

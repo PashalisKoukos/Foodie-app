@@ -118,6 +118,7 @@ public class OrderServiceImpl implements OrderService {
         order.setDeliveryAddress(orderType == OrderType.DELIVERY ? deliveryAddress.trim() : null);
 
         Order savedOrder = orderRepository.save(order);
+        // The listener publishes the SMS only after this transaction commits.
         eventPublisher.publishEvent(new OrderCreatedEvent(
                 savedOrder.getId(),
                 customer.getMobilePhoneNumber(),
@@ -142,6 +143,7 @@ public class OrderServiceImpl implements OrderService {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public OrderView updateOrderStatus(final int orderId, final OrderStatus newStatus) {
@@ -162,6 +164,8 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(newStatus);
         Order savedOrder = orderRepository.save(order);
 
+        // Publish only on the transition to READY for delivery orders.
+        // The courier listener runs after commit, once the new status is durable.
         if (previousStatus != OrderStatus.READY && newStatus == OrderStatus.READY && savedOrder.getOrderType() == OrderType.DELIVERY) {
             eventPublisher.publishEvent(new OrderReadyEvent(
                     savedOrder.getId(),
@@ -174,6 +178,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.convertOrderToOrderView(savedOrder);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public OrderView cancelOrder(final int orderId, final Long customerId) {
@@ -205,8 +210,10 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW) /*REQUIRED FOR SAVING IN DB AFTER THE UPDATE STATUS*/
+    // The after-commit listener needs a new transaction to persist tracking data.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordCourierDispatch(final Long orderId, final String trackingId, final String courierStatus, final int estimatedMinutes) {
 
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
@@ -222,6 +229,7 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.save(order);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CourierDeliveryResponse getCourierDelivery(final int orderId) {
@@ -236,6 +244,7 @@ public class OrderServiceImpl implements OrderService {
 
         CourierDeliveryResponse response = courierPort.getDeliveryStatus(order.getCourierTrackingId());
 
+        // Reject mismatched responses before updating the local order.
         if (response == null || !order.getId().equals(response.orderId()) || !order.getCourierTrackingId().equals(response.trackingId())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -246,6 +255,7 @@ public class OrderServiceImpl implements OrderService {
         order.setCourierStatus(response.status());
         order.setCourierEstimatedMinutes(response.estimatedMinutes());
 
+        // A delivered response may arrive before the intermediate status was observed.
         if ("IN_TRANSIT".equals(response.status()) && order.getStatus() == OrderStatus.DISPATCH_PENDING) {
             order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
         } else if ("DELIVERED".equals(response.status())) {
@@ -270,6 +280,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void applyCourierCallback(final CourierDeliveryResponse response) {
@@ -282,6 +293,7 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = orderRepository.findById(response.orderId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 
+        // The tracking ID must belong to this order before any state is changed.
         if (order.getCourierTrackingId() == null || !order.getCourierTrackingId().equals(response.trackingId())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -300,6 +312,7 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus(OrderStatus.DELIVERED);
         }
 
+        // Repeated DELIVERED callbacks are accepted without a further transition.
         if (order.getStatus() != OrderStatus.DELIVERED) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,

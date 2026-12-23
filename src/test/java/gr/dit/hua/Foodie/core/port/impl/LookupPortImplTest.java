@@ -34,6 +34,11 @@ class LookupPortImplTest {
         lookupPort = new LookupPortImpl(restTemplate, BASE_URL, 2);
     }
 
+    /**
+     * A successful lookup returns the role supplied by the external service.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupReturnsRoleWhenUserIsFound() {
         // An existing user with a role must return that role.
@@ -47,6 +52,11 @@ class LookupPortImplTest {
         assertEquals(Role.CUSTOMER, result.get());
     }
 
+    /**
+     * A response without a role produces an empty lookup result.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupReturnsEmptyWhenRoleIsNull() {
         // A successful response without a role represents an empty lookup result.
@@ -59,6 +69,11 @@ class LookupPortImplTest {
         assertTrue(result.isEmpty());
     }
 
+    /**
+     * An HTTP 404 lookup produces an empty result.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupReturnsEmptyWhenUserIsNotFound() {
         // HTTP 404 means the username does not exist and must not be treated as an error.
@@ -73,6 +88,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(1)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A null username is rejected before an external request is made.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupRejectsNullUsername() {
         // A username is mandatory for a lookup request.
@@ -82,6 +102,11 @@ class LookupPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * A blank username is rejected before an external request is made.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupRejectsBlankUsername() {
         // A blank username cannot identify a user.
@@ -91,6 +116,11 @@ class LookupPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * The lookup builds the expected external endpoint for the username.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupUsesCorrectUrl() {
         // The username must be included in the external NOC lookup URL.
@@ -103,6 +133,11 @@ class LookupPortImplTest {
         verify(restTemplate).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A communication failure can be followed by a successful lookup within the retry limit.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupRetriesAfterCommunicationFailure() {
         // A temporary communication failure must trigger another attempt.
@@ -119,6 +154,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(2)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * Persistent communication failures stop after the allowed attempts.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupStopsAfterMaxRetries() {
         // All attempts fail, so the lookup must eventually throw an exception.
@@ -135,6 +175,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(3)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A client rejection other than not-found is surfaced without retrying.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupDoesNotRetryOnOther4xxErrors() {
         // HTTP 4xx errors other than 404 indicate a rejected request.
@@ -150,6 +195,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(1)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A missing response body is treated as an invalid external response.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupThrowsWhenResponseBodyIsNull() {
         // A successful HTTP response without a body is an invalid NOC response.
@@ -162,6 +212,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(1)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A zero retry limit still permits the initial request.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupMakesOnlyOneAttemptWhenMaxRetriesIsZero() {
         // Zero retries means the initial request is the only permitted attempt.
@@ -177,6 +232,11 @@ class LookupPortImplTest {
         verify(restTemplate, times(1)).getForEntity(LOOKUP_URL, LookupResult.class);
     }
 
+    /**
+     * A negative retry configuration is clamped so it cannot produce extra attempts.
+     *
+     * The external HTTP client is mocked to make the result reproducible.
+     */
     @Test
     void lookupTreatsNegativeMaxRetriesAsZero() {
         // Negative retry configuration must be normalized to zero.

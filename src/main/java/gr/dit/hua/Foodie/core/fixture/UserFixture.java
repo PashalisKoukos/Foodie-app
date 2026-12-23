@@ -3,6 +3,7 @@ package gr.dit.hua.Foodie.core.fixture;
 import gr.dit.hua.Foodie.core.model.Role;
 import gr.dit.hua.Foodie.core.model.User;
 import gr.dit.hua.Foodie.core.repository.UserRepository;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -39,7 +40,7 @@ public final class UserFixture implements CommandLineRunner {
      * Runs the seeding process
      */
     @Override
-    public void run(String... args) {
+    public void run(String @NonNull ... args) {
         // Idempotency check: verify if users already exist in the database
         final long usersCount = this.userRepository.count();
         if (usersCount > 0) {

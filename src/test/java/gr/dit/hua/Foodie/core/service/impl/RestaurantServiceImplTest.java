@@ -70,6 +70,11 @@ class RestaurantServiceImplTest {
 
     // Rule 1: retrieve all restaurants
 
+    /**
+     * The service maps stored restaurants to the public representation.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getAllRestaurantsReturnsMappedRestaurants() {
         when(restaurantRepository.findAll())
@@ -91,6 +96,11 @@ class RestaurantServiceImplTest {
 
     // Rule 2: filter restaurants by region
 
+    /**
+     * The region filter returns matching restaurants.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getRestaurantsByRegionReturnsMatchingRestaurants() {
         when(restaurantRepository.findByRegionIgnoreCase("Athens"))
@@ -111,6 +121,11 @@ class RestaurantServiceImplTest {
 
     // Rule 3: filter restaurants by cuisine
 
+    /**
+     * The cuisine filter returns matching restaurants.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getRestaurantsByCuisineReturnsMatchingRestaurants() {
         when(restaurantRepository.findByCuisineIgnoreCase("Greek"))
@@ -131,6 +146,11 @@ class RestaurantServiceImplTest {
 
     // Rule 4: retrieve restaurant by owner ID
 
+    /**
+     * An owner lookup returns the associated restaurant when present.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getRestaurantByOwnerIdReturnsRestaurantWhenFound() {
         when(restaurantRepository.findByOwnerId(OWNER_ID))
@@ -146,6 +166,11 @@ class RestaurantServiceImplTest {
         assertSame(restaurantView, result.get());
     }
 
+    /**
+     * An owner without an associated restaurant produces an empty result.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getRestaurantByOwnerIdReturnsEmptyWhenNotFound() {
         when(restaurantRepository.findByOwnerId(OWNER_ID))
@@ -163,6 +188,11 @@ class RestaurantServiceImplTest {
 
     // Rule 5: retrieve restaurant by its ID
 
+    /**
+     * A restaurant is returned when its identifier exists.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void getRestaurantByIdReturnsRestaurantWhenFound() {
         when(restaurantRepository.findById(RESTAURANT_ID))
@@ -180,6 +210,11 @@ class RestaurantServiceImplTest {
 
     // Rule 6: toggle restaurant open status
 
+    /**
+     * Toggling the store status changes the persisted open flag.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void toggleOpenStatusChangesRestaurantStatus() {
         when(restaurantRepository.findByOwner_Username(OWNER_USERNAME))
@@ -198,6 +233,11 @@ class RestaurantServiceImplTest {
 
     // Rule 7: owner username must not be blank
 
+    /**
+     * A blank owner username is rejected.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void blankOwnerUsernameIsRejected() {
         assertThrows(IllegalArgumentException.class,
@@ -209,6 +249,11 @@ class RestaurantServiceImplTest {
 
     // Rule 8: restaurant must exist before toggling its status
 
+    /**
+     * A missing restaurant cannot have its status changed.
+     *
+     * Repository results are controlled to verify the service behavior.
+     */
     @Test
     void toggleOpenStatusFailsWhenRestaurantDoesNotExist() {
         when(restaurantRepository.findByOwner_Username(OWNER_USERNAME))

@@ -12,9 +12,8 @@ import java.util.List;
 
 /**
  * Seed/fixture component that populates default API {@link Client} records on startup.
- *
- * <p>Role: Ensures sample API clients exist with BCrypt-encoded secrets so token
- * requests can be tested without storing plain-text secrets in the database.</p>
+ * Role: Ensures sample API clients exist with BCrypt-encoded secrets so token
+ * requests can be tested without storing plain-text secrets in the database.
  */
 @Component
 public class ClientFixture {
@@ -24,8 +23,7 @@ public class ClientFixture {
     private final ClientRepository clientRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public ClientFixture(final ClientRepository clientRepository,
-                         final PasswordEncoder passwordEncoder) {
+    public ClientFixture(final ClientRepository clientRepository, final PasswordEncoder passwordEncoder) {
         this.clientRepository = clientRepository;
         this.passwordEncoder = passwordEncoder;
     }

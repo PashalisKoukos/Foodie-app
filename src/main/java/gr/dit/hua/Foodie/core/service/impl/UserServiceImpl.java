@@ -45,7 +45,13 @@ public class UserServiceImpl implements RegistrationService , UserService {
         this.emailNotificationPort = emailNotificationPort ;
     }
 
-    // Validates uniqueness and mobile number, saves a new CUSTOMER user, and sends non-blocking welcome notifications.
+    /**
+     * Registers a customer after checking uniqueness and validating the phone number.
+     * Welcome notification failures are logged without undoing registration.
+     *
+     * @param request registration details
+     * @return the registration result
+     */
     @Override
     public RegistrationResult register(RegistrationRequest request) {
 
@@ -80,6 +86,7 @@ public class UserServiceImpl implements RegistrationService , UserService {
             return RegistrationResult.failure("Invalid mobile phone number!");
         }
 
+        // Check the normalized number too, since different inputs can identify the same phone.
         final String e164Phone = (phoneValidation.e164() != null && !phoneValidation.e164().isBlank()) ? phoneValidation.e164() : request.mobilePhoneNumber();
 
         if (!e164Phone.equals(request.mobilePhoneNumber())

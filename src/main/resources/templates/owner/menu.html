@@ -217,7 +217,7 @@
                             <span th:if="${item.available()}" class="badge-avail">Available</span>
                             <span th:unless="${item.available()}" class="badge-unavail">Unavailable</span>
                         </td>
-                        <!--POST REQUEST THAT SPEAKS WITH THE OwnerMenuContoller.java-->
+<!-- Submit the price change to the owner menu controller. The service verifies ownership. -->
                         <td>
                             <form method="post" th:action="@{/owner/menu/items/{id}/price(id=${item.id()})}" class="inline-form">
                                 <input type="number" name="price" step="0.01" min="0.01" th:value="${item.price()}" class="price-input" required>

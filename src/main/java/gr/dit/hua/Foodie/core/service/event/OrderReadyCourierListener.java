@@ -36,6 +36,7 @@ public class OrderReadyCourierListener {
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void requestCourier(final OrderReadyEvent event) {
+        // A stable key lets repeated attempts refer to the same courier delivery.
         String idempotencyKey = "foodie-order-" + event.orderId();
 
         CourierDeliveryRequest request = new CourierDeliveryRequest(

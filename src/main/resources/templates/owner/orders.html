@@ -249,7 +249,8 @@
                             </button>
                         </form>
 
-                        <!-- Show only legal next statuses for this order type -->
+                        <!-- Use the domain transition rules to populate the status
+                             options. Pickup orders do not need courier dispatch. -->
 
                         <form method="post"
                               th:action="@{/owner/orders/{id}/status(id=${order.id()})}"

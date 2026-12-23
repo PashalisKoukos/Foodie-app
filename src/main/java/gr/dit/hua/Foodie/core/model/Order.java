@@ -81,6 +81,11 @@ public class Order {
         }
     }
 
+    /**
+     * Adds an item and sets the owning side of the JPA relationship.
+     *
+     * @param item item to associate with this order
+     */
     public void addItem(OrderItem item) {
         items.add(item);
         item.setOrder(this);

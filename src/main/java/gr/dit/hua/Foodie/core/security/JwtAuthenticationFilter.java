@@ -36,6 +36,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.userRepository = userRepository;
     }
 
+    /**
+     * Token issuance must be reachable before a bearer token exists.
+     *
+     * @param request incoming HTTP request
+     * @return true for token issuance endpoints
+     */
     @Override
     protected boolean shouldNotFilter(final HttpServletRequest request) {
         final String path = request.getServletPath();
@@ -44,6 +50,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
 
+    /**
+     * Establishes the security context for a valid bearer token.
+     * Requests without a bearer token continue to the remaining security filters.
+     *
+     * @param request incoming HTTP request
+     * @param response outgoing HTTP response
+     * @param filterChain remaining filters
+     * @throws ServletException if a downstream filter fails
+     * @throws IOException if the response cannot be written
+     */
     @Override
     protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain filterChain) throws ServletException, IOException {
         final String header = request.getHeader("Authorization");
@@ -83,6 +99,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
 
+    /**
+     * Resolves the user from the database and checks the token role against it.
+     */
     private UsernamePasswordAuthenticationToken authenticateUser(final String subject, final Claims claims) {
 
         if (subject == null || !subject.startsWith("user:")) {
@@ -113,6 +132,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         );
     }
 
+    /**
+     * Builds an integration client principal from the validated token claims.
+     */
     private UsernamePasswordAuthenticationToken authenticateClient(final String subject, final Claims claims) {
 
         if (subject == null || !subject.startsWith("client:")) {
@@ -138,6 +160,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         );
     }
 
+    /** Extracts role names and rejects malformed role claims. */
     private List<String> getRoles(final Claims claims) {
         final Object rolesClaim = claims.get("roles");
         if (!(rolesClaim instanceof Collection<?> roles) || roles.isEmpty() || roles.stream().anyMatch(role -> !(role instanceof String))) throw new IllegalArgumentException("Invalid roles claim");

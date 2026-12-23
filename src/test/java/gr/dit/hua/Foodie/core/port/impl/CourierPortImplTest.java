@@ -72,6 +72,11 @@ class CourierPortImplTest {
 
     // Rule 1: a valid delivery request must return the courier response.
 
+    /**
+     * A successful delivery POST returns the tracking information and estimated time supplied by Courier.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryReturnsResponseSuccessfully() {
         CourierDeliveryRequest request = deliveryRequest();
@@ -102,6 +107,11 @@ class CourierPortImplTest {
 
     // Rule 2: the delivery request must contain Basic Authentication.
 
+    /**
+     * The outbound POST includes the configured Basic Authentication header and the delivery payload.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryUsesBasicAuthentication() {
         CourierDeliveryRequest request = deliveryRequest();
@@ -133,6 +143,11 @@ class CourierPortImplTest {
 
     // Rule 3: an empty courier response must result in an exception.
 
+    /**
+     * An empty successful response cannot provide tracking information, so the adapter raises an error.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryThrowsWhenResponseBodyIsEmpty() {
         when(restTemplate.exchange(
@@ -150,6 +165,11 @@ class CourierPortImplTest {
 
     // Rule 4: a timeout must trigger a retry and eventually return the response.
 
+    /**
+     * A socket timeout is followed by a successful attempt within the configured retry policy.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryRetriesAfterTimeout() {
         CourierDeliveryRequest request = deliveryRequest();
@@ -179,8 +199,48 @@ class CourierPortImplTest {
         );
     }
 
+    /**
+     * Every attempt after a timeout carries the original idempotency key.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
+    @Test
+    void requestDeliveryKeepsTheSameIdempotencyKeyAcrossRetries() {
+        CourierDeliveryRequest request = deliveryRequest();
+        ResourceAccessException timeout = new ResourceAccessException(
+                "Request timed out", new SocketTimeoutException()
+        );
+
+        when(restTemplate.exchange(
+                eq(DELIVERY_URL),
+                eq(HttpMethod.POST),
+                any(HttpEntity.class),
+                eq(CourierDeliveryResponse.class)
+        )).thenThrow(timeout).thenReturn(ResponseEntity.ok(deliveryResponse()));
+
+        courierPort.requestDelivery(request);
+
+        ArgumentCaptor<HttpEntity> entities = ArgumentCaptor.forClass(HttpEntity.class);
+        verify(restTemplate, times(2)).exchange(
+                eq(DELIVERY_URL),
+                eq(HttpMethod.POST),
+                entities.capture(),
+                eq(CourierDeliveryResponse.class)
+        );
+        for (HttpEntity entity : entities.getAllValues()) {
+            assertInstanceOf(CourierDeliveryRequest.class, entity.getBody());
+            CourierDeliveryRequest sent = (CourierDeliveryRequest) entity.getBody();
+            assertEquals(request.idempotencyKey(), sent.idempotencyKey());
+        }
+    }
+
     // Rule 5: delivery creation must stop after three failed timeout attempts.
 
+    /**
+     * Repeated socket timeouts exhaust the three total attempts and propagate the failure.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryStopsAfterThreeTimeoutAttempts() {
         ResourceAccessException timeout = new ResourceAccessException(
@@ -210,6 +270,11 @@ class CourierPortImplTest {
 
     // Rule 6: a non-timeout connection error must not trigger retries.
 
+    /**
+     * A connection error that is not a socket timeout is propagated without repeating the POST.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void requestDeliveryDoesNotRetryForNonTimeoutException() {
         ResourceAccessException exception = new ResourceAccessException("Connection refused");
@@ -236,6 +301,11 @@ class CourierPortImplTest {
 
     // Rule 7: delivery status must be retrieved using GET and Basic Authentication.
 
+    /**
+     * A tracking GET returns the current delivery details and sends Basic Authentication.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void getDeliveryStatusReturnsResponseSuccessfully() {
         CourierDeliveryResponse response = deliveryResponse();
@@ -274,6 +344,11 @@ class CourierPortImplTest {
 
     // Rule 8: an empty status response must result in an exception.
 
+    /**
+     * A tracking response without a body is rejected because it cannot update the order.
+     *
+     * The HTTP client is mocked so the request and retry behavior can be checked without a running Courier.
+     */
     @Test
     void getDeliveryStatusThrowsWhenResponseBodyIsEmpty() {
         when(restTemplate.exchange(
