@@ -52,6 +52,11 @@ class SmsNotificationPortImplTest {
         MDC.clear();
     }
 
+    /**
+     * An accepted SMS response is reported as successful.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsReturnsTrueWhenNocAcceptsSms() {
         // A successful NOC response with sent=true means the SMS was accepted.
@@ -66,6 +71,11 @@ class SmsNotificationPortImplTest {
         assertTrue(result);
     }
 
+    /**
+     * A response indicating that no SMS was sent is reported as unsuccessful.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsReturnsFalseWhenNocDoesNotSendSms() {
         // The NOC may successfully process the request but report that the SMS was not sent.
@@ -80,6 +90,11 @@ class SmsNotificationPortImplTest {
         assertFalse(result);
     }
 
+    /**
+     * The outbound SMS request contains the intended recipient and content.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsSendsCorrectRequestPayload() {
         // The external NOC must receive the exact recipient and message content.
@@ -109,6 +124,11 @@ class SmsNotificationPortImplTest {
                 captor.getValue().getHeaders().getContentType());
     }
 
+    /**
+     * The configured token is included in the authorization header.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsUsesBearerTokenWhenConfigured() {
         // When an API token is configured, the request must authenticate with Bearer authentication.
@@ -133,6 +153,11 @@ class SmsNotificationPortImplTest {
                 captor.getValue().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
     }
 
+    /**
+     * The current request identifier is propagated to the NOC request.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsPropagatesRequestId() {
         // The correlation ID must be forwarded so the NOC can trace the same request.
@@ -159,6 +184,11 @@ class SmsNotificationPortImplTest {
                 captor.getValue().getHeaders().getFirst("X-Request-ID"));
     }
 
+    /**
+     * No correlation header is added when the request identifier is absent.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsDoesNotAddRequestIdWhenMissing() {
         // Without a correlation ID in MDC, the optional header must not be added.
@@ -181,6 +211,11 @@ class SmsNotificationPortImplTest {
 
         assertNull(captor.getValue().getHeaders().getFirst("X-Request-ID"));    }
 
+    /**
+     * A blank token does not produce an empty authorization header.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsDoesNotAddAuthorizationWhenTokenIsBlank() {
         // Authentication must be omitted when no API token is configured.
@@ -207,6 +242,11 @@ class SmsNotificationPortImplTest {
         assertNull(captor.getValue().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
     }
 
+    /**
+     * A null recipient is rejected before sending.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsRejectsNullPhoneNumber() {
         // A recipient phone number is mandatory.
@@ -216,6 +256,11 @@ class SmsNotificationPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * A blank recipient is rejected before sending.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsRejectsBlankPhoneNumber() {
         // A blank recipient phone number is invalid.
@@ -225,6 +270,11 @@ class SmsNotificationPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * Null SMS content is rejected before sending.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsRejectsNullContent() {
         // SMS content cannot be null.
@@ -234,6 +284,11 @@ class SmsNotificationPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * Blank SMS content is rejected before sending.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsRejectsBlankContent() {
         // SMS content must contain at least one non-whitespace character.
@@ -243,6 +298,11 @@ class SmsNotificationPortImplTest {
         verifyNoInteractions(restTemplate);
     }
 
+    /**
+     * A rejected NOC request is surfaced to the caller.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsThrowsWhenNocRejectsRequest() {
         // HTTP 4xx indicates that the NOC rejected the SMS request.
@@ -260,6 +320,11 @@ class SmsNotificationPortImplTest {
         assertTrue(exception.getMessage().contains("NOC rejected SMS request"));
     }
 
+    /**
+     * A transport failure is reported to the caller.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsThrowsWhenCommunicationFails() {
         // Communication failures must be exposed as an IllegalStateException.
@@ -277,6 +342,11 @@ class SmsNotificationPortImplTest {
         assertTrue(exception.getMessage().contains("NOC SMS timeout or service error"));
     }
 
+    /**
+     * An empty NOC response cannot be interpreted as a successful send.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsThrowsWhenResponseBodyIsNull() {
         // A successful HTTP status without a response body is still an invalid NOC response.
@@ -290,6 +360,11 @@ class SmsNotificationPortImplTest {
                 () -> smsNotificationPort.sendSms(PHONE, CONTENT));
     }
 
+    /**
+     * An unsuccessful provider response is surfaced to the caller.
+     *
+     * The NOC response is simulated so no real SMS is sent.
+     */
     @Test
     void sendSmsThrowsWhenResponseIsNotSuccessful() {
         // A non-2xx response must not be treated as a successful SMS operation.

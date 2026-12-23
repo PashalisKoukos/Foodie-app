@@ -42,6 +42,11 @@ class UserDataServiceImplTest {
 
     // Rule 1: all users must be retrieved and converted into UserView objects.
 
+    /**
+     * Stored users are mapped to the expected view objects.
+     *
+     * The repository is mocked to isolate the mapping behavior.
+     */
     @Test
     void getAllPeopleReturnsMappedUsers() {
         User user1 = customer();
@@ -69,6 +74,11 @@ class UserDataServiceImplTest {
 
     // Rule 2: when no users exist, an empty list should be returned.
 
+    /**
+     * An empty repository produces an empty user list.
+     *
+     * The repository is mocked to isolate the mapping behavior.
+     */
     @Test
     void getAllPeopleReturnsEmptyListWhenNoUsersExist() {
         when(userRepository.findAll()).thenReturn(List.of());
@@ -82,6 +92,11 @@ class UserDataServiceImplTest {
 
     // Rule 3: a single user should be converted correctly.
 
+    /**
+     * A single stored user is mapped to one view.
+     *
+     * The repository is mocked to isolate the mapping behavior.
+     */
     @Test
     void getAllPeopleReturnsSingleMappedUser() {
         User user = customer();

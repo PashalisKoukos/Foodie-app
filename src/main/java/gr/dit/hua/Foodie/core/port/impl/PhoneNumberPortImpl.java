@@ -31,6 +31,13 @@ public class PhoneNumberPortImpl implements PhoneNumberPort {
         this.maxRetries = Math.max(0, maxRetries);
     }
 
+    /**
+     * Validates a phone number through NOC. Successful results are cached by the
+     * original input, so repeated requests can avoid an external call until expiry.
+     *
+     * @param rawPhoneNumber phone number supplied by the caller
+     * @return NOC validation result
+     */
     @Override
     @Cacheable(value = "phoneValidation", key = "#rawPhoneNumber")
     public PhoneNumberValidationResult validate(final String rawPhoneNumber) {
@@ -60,7 +67,7 @@ public class PhoneNumberPortImpl implements PhoneNumberPort {
                 // Handles requests rejected by the external service.
                 throw new IllegalArgumentException("NOC phone validation rejected request: " + ex.getStatusCode(), ex);
             } catch (RestClientException ex) {
-                // Retries the request until the maximum number of attempts is reached.
+                // maxRetries counts additional attempts after the initial GET.
                 if (attempts > maxRetries) {
                     throw new IllegalStateException("NOC phone validation timeout or service error after retries", ex);
                 }

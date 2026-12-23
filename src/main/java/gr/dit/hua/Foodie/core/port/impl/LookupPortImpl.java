@@ -33,6 +33,13 @@ public class LookupPortImpl implements LookupPort {
         this.maxRetries = Math.max(0, maxRetries);
     }
 
+    /**
+     * Looks up a role in NOC, retrying recoverable client exceptions.
+     * A 404 response is treated as an absent user.
+     *
+     * @param username username to look up
+     * @return the role, if available
+     */
     @Override
     public Optional<Role> lookup(final String username) {
         if (username == null) throw new NullPointerException();
@@ -64,7 +71,7 @@ public class LookupPortImpl implements LookupPort {
                 }
                 throw new IllegalArgumentException("NOC lookup rejected request: " + ex.getStatusCode(), ex);
             } catch (RestClientException ex) {
-                // Throws an exception when all retry attempts are exhausted.
+                // The initial GET is followed by at most maxRetries further attempts.
                 if (attempts > maxRetries) {
                     throw new IllegalStateException("NOC lookup timeout or service error after retries", ex);
                 }

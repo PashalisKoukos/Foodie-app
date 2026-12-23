@@ -16,6 +16,10 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.UUID;
 
+/**
+ * Publishes an order confirmation message after the order transaction commits.
+ * The NOC service handles the actual SMS delivery.
+ */
 @Component
 public class OrderCreatedSmsListener {
 
@@ -34,6 +38,12 @@ public class OrderCreatedSmsListener {
         this.queueName = queueName;
     }
 
+    /**
+     * Builds and publishes the SMS message for a committed order.
+     * Publishing failures are logged and do not roll back the committed order.
+     *
+     * @param event details of the newly created order
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void sendConfirmation(OrderCreatedEvent event) {
         if (event.customerPhone() == null || event.customerPhone().isBlank()) {
@@ -42,6 +52,7 @@ public class OrderCreatedSmsListener {
             return;
         }
 
+        // Background or non-HTTP requests may not have a request ID in the MDC.
         String requestId = MDC.get("requestId");
         final String correlationId =
                 requestId == null || requestId.isBlank()
@@ -68,6 +79,7 @@ public class OrderCreatedSmsListener {
         try {
             String json = objectMapper.writeValueAsString(message);
 
+            // Set the AMQP correlation ID as well as including it in the JSON body.
             rabbitTemplate.convertAndSend(
                     "",
                     queueName,

@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" th:href="@{/img/ico.png}">
 </head>
 <body>
-    <!--CUSTOMER WATCHES HIS ORDERS AND THEIR STATUS LIVE-->
+    <!-- The controller refreshes active courier deliveries when this page loads. -->
     <div class="top-nav">
         <div class="user-menu">
             <a th:href="@{/customer/customer_page}" class="nav-btn">
@@ -87,6 +87,8 @@
                     </strong>
                 </p>
 
+                <!-- Pickup orders have no courier estimate. A missing estimate is
+                     shown explicitly until delivery information is available. -->
                 <p th:if="${order.orderType.name() == 'DELIVERY'}">
                     Estimated delivery time:
                     <strong th:if="${order.courierEstimatedMinutes != null}"

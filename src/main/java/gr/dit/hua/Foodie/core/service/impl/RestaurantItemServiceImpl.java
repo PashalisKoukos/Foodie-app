@@ -186,6 +186,7 @@ public class RestaurantItemServiceImpl implements RestaurantItemService {
         return item;
     }
 
+    /** Rejects missing or nonpositive prices before a menu item is changed. */
     private void validatePrice(BigDecimal price) {
         if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException(

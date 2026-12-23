@@ -62,6 +62,11 @@ class UserServiceImplTest {
 
     // Rule 1: a valid registration creates a CUSTOMER account.
 
+    /**
+     * A valid registration creates a customer account.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerCreatesCustomerSuccessfully() {
         RegistrationRequest request = registrationRequest();
@@ -94,6 +99,11 @@ class UserServiceImplTest {
 
     // Rule 2: an existing username must be rejected.
 
+    /**
+     * An existing username prevents a duplicate registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenUsernameAlreadyExists() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(true);
@@ -109,6 +119,11 @@ class UserServiceImplTest {
 
     // Rule 3: an existing email must be rejected.
 
+    /**
+     * An existing email address prevents a duplicate registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenEmailAlreadyExists() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(false);
@@ -125,6 +140,11 @@ class UserServiceImplTest {
 
     // Rule 4: an existing raw phone number must be rejected.
 
+    /**
+     * An existing phone number prevents a duplicate registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenPhoneAlreadyExists() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(false);
@@ -142,6 +162,11 @@ class UserServiceImplTest {
 
     // Rule 5: an invalid mobile phone number must be rejected.
 
+    /**
+     * An invalid phone validation result prevents registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenPhoneNumberIsInvalid() {
         PhoneNumberValidationResult invalidResult =
@@ -162,6 +187,11 @@ class UserServiceImplTest {
 
     // Rule 6: a phone validation exception must stop registration.
 
+    /**
+     * A failed external phone validation prevents registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenPhoneValidationThrowsException() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(false);
@@ -179,6 +209,11 @@ class UserServiceImplTest {
 
     // Rule 7: an existing normalized E.164 phone number must be rejected.
 
+    /**
+     * A normalized number already on file prevents duplicate registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenNormalizedPhoneAlreadyExists() {
         String normalizedPhone = "+306999999999";
@@ -202,6 +237,11 @@ class UserServiceImplTest {
 
     // Rule 8: a database constraint violation must result in registration failure.
 
+    /**
+     * A database rejection is surfaced as a registration failure.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerFailsWhenDatabaseRejectsUser() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(false);
@@ -223,6 +263,11 @@ class UserServiceImplTest {
 
     // Rule 9: notification failures must not affect successful registration.
 
+    /**
+     * A notification failure does not undo a successful registration.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerSucceedsWhenNotificationsFail() {
         when(userRepository.existsByUsername(USERNAME)).thenReturn(false);
@@ -248,6 +293,11 @@ class UserServiceImplTest {
 
     // Rule 10: when E.164 is blank, the original phone number must be used.
 
+    /**
+     * The raw number is retained when the normalized E.164 value is blank.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void registerUsesRawPhoneWhenE164IsBlank() {
         PhoneNumberValidationResult validationResult =
@@ -273,6 +323,11 @@ class UserServiceImplTest {
 
     // Rule 11: the user ID must be returned when the username exists.
 
+    /**
+     * A known username resolves to its stored user identifier.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void getUserIdByUsernameReturnsUserId() {
         User user = mock(User.class);
@@ -289,6 +344,11 @@ class UserServiceImplTest {
 
     // Rule 12: an unknown username must result in an exception.
 
+    /**
+     * An unknown username produces an error instead of an identifier.
+     *
+     * External validation and persistence are controlled by test doubles.
+     */
     @Test
     void getUserIdByUsernameThrowsWhenUserDoesNotExist() {
         when(userRepository.findByUsername(USERNAME)).thenReturn(Optional.empty());

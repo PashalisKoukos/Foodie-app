@@ -33,7 +33,7 @@
         </p>
 
 
-        <!-- Restaurants list (untouched) -->
+<!-- Show restaurant search results until the customer selects a restaurant. -->
         <div th:if="${selectedRestaurant == null}">
             <form th:action="@{/customer/customer_page}" method="get" class="filter-form">
                 <label for="region">Region:</label>

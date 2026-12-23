@@ -90,6 +90,11 @@ class EmailNotificationPortImplTest {
 
     // Rule 1: a valid email must be created and sent successfully.
 
+    /**
+     * A valid email is passed to the configured mail sender.
+     *
+     * The mail sender is mocked to avoid sending real email during the test.
+     */
     @Test
     void sendEmailSendsMessageSuccessfully() throws Exception {
         emailNotificationPort.sendEmail(TO, SUBJECT, BODY);
@@ -105,6 +110,11 @@ class EmailNotificationPortImplTest {
 
     // Rule 2: HTML special characters must be escaped.
 
+    /**
+     * User-controlled HTML characters are escaped before the message is rendered.
+     *
+     * The mail sender is mocked to avoid sending real email during the test.
+     */
     @Test
     void sendEmailEscapesHtmlCharacters() throws Exception {
         String body = "Foodie & <Restaurant> > Customer";
@@ -121,6 +131,11 @@ class EmailNotificationPortImplTest {
 
     // Rule 3: newlines must be converted into HTML line breaks.
 
+    /**
+     * Line breaks in the message are preserved in the HTML email.
+     *
+     * The mail sender is mocked to avoid sending real email during the test.
+     */
     @Test
     void sendEmailConvertsNewlinesToHtmlBreaks() throws Exception {
         String body = "First line\nSecond line";
@@ -137,6 +152,11 @@ class EmailNotificationPortImplTest {
 
     // Rule 4: the Foodie logo must be attached inline.
 
+    /**
+     * The message includes the inline logo expected by the email template.
+     *
+     * The mail sender is mocked to avoid sending real email during the test.
+     */
     @Test
     void sendEmailIncludesInlineLogo() throws Exception {
         emailNotificationPort.sendEmail(TO, SUBJECT, BODY);
@@ -146,6 +166,11 @@ class EmailNotificationPortImplTest {
 
     // Rule 5: a messaging error must be converted into MailSendException.
 
+    /**
+     * A message creation error is exposed as a mail sending failure.
+     *
+     * The mail sender is mocked to avoid sending real email during the test.
+     */
     @Test
     void sendEmailThrowsMailSendExceptionWhenMessageCannotBeCreated() {
         when(mailSender.createMimeMessage()).thenThrow(new MailSendException("Mail server error"));

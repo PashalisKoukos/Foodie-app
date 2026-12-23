@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1170" viewBox="0 0 1720 1170" role="img" aria-labelledby="title description">
+  <title id="title">Foodie system components</title>
+  <desc id="description">Component boundaries for Foodie, Courier Service, HUANOC, PostgreSQL, RabbitMQ, Prometheus and external providers. Arrows show HTTP, database, messaging and monitoring communication.</desc>
+  <defs>
+    <marker id="http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2875c7"/></marker>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7858b6"/></marker>
+    <marker id="msg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#bd681c"/></marker>
+    <marker id="local" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#52667c"/></marker>
+    <marker id="monitor" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#16816e"/></marker>
+    <style>
+      svg { fill: #203047; }
+      text { font-family: "Segoe UI", Arial, sans-serif; }
+      .title { font-size: 34px; font-weight: 700; fill: #f5f8ff; }
+      .sub { font-size: 17px; fill: #b7c8df; }
+      .boundary { stroke-width: 2; }
+      .group { font-size: 22px; font-weight: 700; }
+      .card { fill: #fff; stroke: #b8c8da; stroke-width: 1.8; }
+      .name { font-size: 20px; font-weight: 700; }
+      .detail { font-size: 16px; fill: #52667c; }
+      .edge { fill: none; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
+      .label { font-size: 15px; font-weight: 600; paint-order: stroke; stroke: #f6f8fc; stroke-width: 5px; stroke-linejoin: round; }
+      .legend { font-size: 16px; fill: #42566e; }
+    </style>
+  </defs>
+  <rect width="1720" height="1170" fill="#f6f8fc"/>
+  <rect width="1720" height="105" fill="#15243a"/>
+  <text x="35" y="46" class="title">Foodie · Component architecture</text>
+  <text x="36" y="77" class="sub">Application layers, independent services and infrastructure · local deployment</text>
+
+  <!-- Process and infrastructure boundaries -->
+  <rect x="240" y="180" width="810" height="780" rx="20" fill="#eaf2ff" stroke="#7198cf" class="boundary"/>
+  <text x="264" y="211" class="group" fill="#245b9d">Foodie application · :8080</text>
+  <rect x="1130" y="160" width="550" height="330" rx="20" fill="#e7f5ef" stroke="#6fae97" class="boundary"/>
+  <text x="1151" y="192" class="group">Courier Service · :8082</text>
+  <rect x="1130" y="560" width="550" height="300" rx="20" fill="#fff1df" stroke="#d4a36b" class="boundary"/>
+  <text x="1151" y="594" class="group">HUANOC · :8081</text>
+
+  <!-- Connections are drawn before cards so that arrowheads meet card edges. -->
+  <g class="edge">
+    <path d="M200 337 H270" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M440 393 V460" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M440 550 V640" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M610 490 H670" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M610 530 H640 V685 H670" stroke="#bd681c" marker-end="url(#msg)"/>
+    <path d="M842 640 V550" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M520 730 V760 H630 V980 H440 V1000" stroke="#7858b6" marker-end="url(#data)"/>
+    <path d="M842 730 V1000" stroke="#bd681c" marker-end="url(#msg)"/>
+    <path d="M1015 440 H1090 V260 H1150" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M1540 215 V145 H1080 V245 H440 V278" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M1395 260 H1420" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M1540 295 V355" stroke="#7858b6" marker-end="url(#data)"/>
+    <path d="M1015 505 H1100 V665 H1150" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M1395 665 H1420" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M1395 680 H1408 V735 H1540 V750" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M1395 790 H1420" stroke="#52667c" marker-end="url(#local)"/>
+    <path d="M1020 1050 H1065 V790 H1150" stroke="#bd681c" marker-end="url(#msg)"/>
+    <path d="M1540 830 V900" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M1015 535 H1035 V975 H1540 V1000" stroke="#2875c7" stroke-dasharray="7 6" marker-end="url(#http)"/>
+    <path d="M1130 1050 H1105 V1130 H220 V840 H270" stroke="#16816e" stroke-dasharray="8 6" marker-end="url(#monitor)"/>
+  </g>
+
+  <!-- Foodie -->
+  <rect x="25" y="300" width="175" height="75" rx="12" class="card"/>
+  <text x="112" y="330" text-anchor="middle" class="name">Web users</text>
+  <text x="112" y="353" text-anchor="middle" class="detail">Visitor / Customer / Owner</text>
+  <rect x="270" y="278" width="340" height="115" rx="12" class="card"/>
+  <text x="290" y="307" class="name">Web &amp; REST controllers</text>
+  <text x="290" y="334" class="detail">Thymeleaf sessions · JWT API</text>
+  <text x="290" y="358" class="detail">Roles, ownership, validation</text>
+  <text x="290" y="381" class="detail">Courier callback endpoint</text>
+  <rect x="270" y="460" width="340" height="90" rx="12" class="card"/>
+  <text x="290" y="490" class="name">Business services</text>
+  <text x="290" y="516" class="detail">Orders · restaurants · menu · users</text>
+  <rect x="270" y="640" width="340" height="90" rx="12" class="card"/>
+  <text x="290" y="671" class="name">JPA repositories</text>
+  <text x="290" y="697" class="detail">Transactional persistence</text>
+  <rect x="270" y="800" width="340" height="75" rx="12" class="card"/>
+  <text x="290" y="830" class="name">Actuator / Micrometer</text>
+  <text x="290" y="854" class="detail">Health and Prometheus metrics</text>
+  <rect x="670" y="408" width="345" height="142" rx="12" class="card"/>
+  <text x="690" y="437" class="name">Ports &amp; adapters</text>
+  <text x="690" y="464" class="detail">Courier · phone / lookup · SMS</text>
+  <text x="690" y="489" class="detail">HTTP timeouts · phone cache</text>
+  <text x="690" y="514" class="detail">Email adapter · SMTP</text>
+  <rect x="670" y="640" width="345" height="90" rx="12" class="card"/>
+  <text x="690" y="670" class="name">After-commit listeners</text>
+  <text x="690" y="697" class="detail">Courier dispatch · SMS publish</text>
+
+  <!-- Courier -->
+  <rect x="1150" y="215" width="245" height="80" rx="12" class="card"/>
+  <text x="1168" y="245" class="name">Delivery API</text>
+  <text x="1168" y="270" class="detail">Basic Authentication</text>
+  <rect x="1420" y="215" width="240" height="80" rx="12" class="card"/>
+  <text x="1438" y="245" class="name">Delivery service</text>
+  <text x="1438" y="270" class="detail">State &amp; idempotency</text>
+  <rect x="1420" y="355" width="240" height="75" rx="12" class="card"/>
+  <text x="1438" y="385" class="name">Repository / H2</text>
+  <text x="1438" y="409" class="detail">In-memory delivery records</text>
+
+  <!-- HUANOC -->
+  <rect x="1150" y="625" width="245" height="75" rx="12" class="card"/>
+  <text x="1168" y="655" class="name">REST API</text>
+  <text x="1168" y="680" class="detail">Phone · lookup · SMS</text>
+  <rect x="1420" y="625" width="240" height="75" rx="12" class="card"/>
+  <text x="1438" y="655" class="name">Phone / lookup</text>
+  <text x="1438" y="680" class="detail">Validation services</text>
+  <rect x="1150" y="750" width="245" height="80" rx="12" class="card"/>
+  <text x="1168" y="780" class="name">Rabbit consumer</text>
+  <text x="1168" y="805" class="detail">Retry / dead lettering</text>
+  <rect x="1420" y="750" width="240" height="80" rx="12" class="card"/>
+  <text x="1438" y="780" class="name">SMS service</text>
+  <text x="1438" y="805" class="detail">Routee / mock</text>
+  <rect x="1420" y="900" width="240" height="65" rx="12" class="card"/>
+  <text x="1540" y="927" text-anchor="middle" class="name">Routee provider</text>
+  <text x="1540" y="950" text-anchor="middle" class="detail">External HTTPS</text>
+
+  <!-- Infrastructure -->
+  <rect x="270" y="1000" width="340" height="95" rx="12" fill="#f1eafb" stroke="#ad95d0" stroke-width="2"/>
+  <text x="290" y="1033" class="name">PostgreSQL · :5432</text>
+  <text x="290" y="1060" class="detail">Foodie data · JDBC</text>
+  <rect x="680" y="1000" width="340" height="95" rx="12" fill="#fff0db" stroke="#d1a063" stroke-width="2"/>
+  <text x="700" y="1033" class="name">RabbitMQ · :5672</text>
+  <text x="700" y="1060" class="detail">Order SMS queue &amp; DLQ</text>
+  <rect x="1130" y="1000" width="250" height="95" rx="12" fill="#e2f5ef" stroke="#75ad9e" stroke-width="2"/>
+  <text x="1150" y="1033" class="name">Prometheus · :9090</text>
+  <text x="1150" y="1060" class="detail">Metrics scraper</text>
+  <rect x="1420" y="1000" width="240" height="95" rx="12" class="card"/>
+  <text x="1438" y="1033" class="name">SMTP server</text>
+  <text x="1438" y="1060" class="detail">Email · configured host</text>
+
+  <g class="label">
+    <text x="696" y="137" fill="#2875c7">Completion callback</text>
+    <text x="1083" y="398" fill="#2875c7" transform="rotate(-90 1083 398)">POST / GET</text>
+    <text x="1049" y="575" fill="#2875c7" transform="rotate(-90 1049 575)">HTTP</text>
+    <text x="641" y="914" fill="#7858b6">JDBC</text>
+    <text x="854" y="914" fill="#bd681c">AMQP publish</text>
+    <text x="1077" y="879" fill="#bd681c" transform="rotate(-90 1077 879)">Consume</text>
+    <text x="630" y="1123" fill="#16816e">HTTP metrics scrape</text>
+  </g>
+  <text x="35" y="1155" class="legend">Blue · HTTP</text>
+  <text x="190" y="1155" class="legend">Purple · persistence</text>
+  <text x="425" y="1155" class="legend">Orange · messaging</text>
+  <text x="665" y="1155" class="legend">Grey · internal calls</text>
+  <text x="905" y="1155" class="legend">Green dashed · monitoring</text>
+</svg>

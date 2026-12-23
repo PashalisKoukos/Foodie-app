@@ -10,6 +10,7 @@ import gr.dit.hua.Foodie.core.model.User;
 import gr.dit.hua.Foodie.core.repository.RestaurantItemRepository;
 import gr.dit.hua.Foodie.core.repository.RestaurantRepository;
 import gr.dit.hua.Foodie.core.repository.UserRepository;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -46,7 +47,7 @@ public class RestaurantFixture implements CommandLineRunner {
 
     @Override
     @Transactional
-    public void run(String... args) throws Exception {
+    public void run(String @NonNull ... args) throws Exception {
 
         // Check if restaurants already exist
         if (restaurantRepository.count() > 0) {
@@ -73,7 +74,8 @@ public class RestaurantFixture implements CommandLineRunner {
         LOGGER.info("Seeding restaurants and menu items for {} owners...", owners.size());
 
         // Load sample menu items from the JSON resource.
-        Map<String, List<MenuItemData>> menuData = objectMapper.readValue(new ClassPathResource("dishes.json").getInputStream(), new TypeReference<Map<String, List<MenuItemData>>>() {});
+        Map<String, List<MenuItemData>> menuData = objectMapper.readValue(new ClassPathResource("dishes.json").getInputStream(), new TypeReference<>() {
+        });
 
         final Faker faker = new Faker(
                 new Locale("en-US"),

@@ -85,6 +85,11 @@ class RestaurantItemServiceImplTest {
 
     // Rule 1: valid item creation
 
+    /**
+     * A valid menu item is saved for the restaurant.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void validItemIsAddedSuccessfully() {
         when(restaurantRepository.findById(10L))
@@ -117,6 +122,11 @@ class RestaurantItemServiceImplTest {
 
     // Rule 2: invalid item data
 
+    /**
+     * A menu item without a name is rejected.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void blankItemNameIsRejected() {
         assertThrows(IllegalArgumentException.class,
@@ -133,6 +143,11 @@ class RestaurantItemServiceImplTest {
         verifyNoInteractions(itemRepository, restaurantRepository);
     }
 
+    /**
+     * An invalid menu item price is rejected.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void invalidPriceIsRejected() {
         assertThrows(IllegalArgumentException.class,
@@ -149,6 +164,11 @@ class RestaurantItemServiceImplTest {
         verifyNoInteractions(itemRepository, restaurantRepository);
     }
 
+    /**
+     * A missing menu item description is rejected.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void blankDescriptionIsRejected() {
         assertThrows(IllegalArgumentException.class,
@@ -167,6 +187,11 @@ class RestaurantItemServiceImplTest {
 
     // Rule 3: only the restaurant owner can manage its items
 
+    /**
+     * A user who does not own the restaurant cannot add an item.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void nonOwnerCannotAddItem() {
         when(restaurantRepository.findById(10L))
@@ -186,6 +211,11 @@ class RestaurantItemServiceImplTest {
         verify(itemRepository, never()).save(any());
     }
 
+    /**
+     * A user who does not own the restaurant cannot change an item price.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void nonOwnerCannotUpdateItemPrice() {
         when(itemRepository.findById(1L))
@@ -205,6 +235,11 @@ class RestaurantItemServiceImplTest {
         verify(itemRepository, never()).save(any());
     }
 
+    /**
+     * A user who does not own the restaurant cannot delete an item.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void nonOwnerCannotDeleteItem() {
         when(itemRepository.findById(1L))
@@ -219,6 +254,11 @@ class RestaurantItemServiceImplTest {
 
     // Rule 4: item availability
 
+    /**
+     * An authorized owner can change a menu item's availability.
+     *
+     * The service is tested with controlled repository results.
+     */
     @Test
     void availabilityCanBeChanged() {
         when(itemRepository.findById(1L))

@@ -15,6 +15,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Verifies transaction rollback against a dedicated PostgreSQL test database.
+ * The test flushes inserts before forcing a failure and checks the database afterward.
+ */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:postgresql://localhost:5432/foodie_rollback_test"
 })
@@ -110,6 +114,7 @@ class OrderRollbackTest {
         assertEquals(0L, countItems(orderId.get()));
     }
 
+    /** Inserts a test user within the active transaction and returns its ID. */
     private Long insertUser(
             String username, String phone, String role) {
 
@@ -128,12 +133,14 @@ class OrderRollbackTest {
         );
     }
 
+    /** Counts persisted orders with the supplied ID. */
     private long countOrders(long id) {
         return jdbc.queryForObject("""
                 SELECT count(*) FROM foodie_order WHERE id = ?
                 """, Long.class, id);
     }
 
+    /** Counts persisted items belonging to the supplied order ID. */
     private long countItems(long id) {
         return jdbc.queryForObject("""
                 SELECT count(*) FROM foodie_order_item

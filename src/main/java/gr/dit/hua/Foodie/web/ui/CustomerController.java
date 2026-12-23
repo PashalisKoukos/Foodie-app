@@ -194,6 +194,8 @@ public class CustomerController {
         Long customerId = userService.getUserIdByUsername(authentication.getName());
 
         List<OrderView> orders = orderService.getOrdersByCustomerId(customerId);
+        // Only active deliveries need a remote status lookup. If it fails, keep
+        // the stored order data available to the customer.
         boolean refreshed = false;
         for (OrderView order : orders) {
             if (order.orderType() != OrderType.DELIVERY
