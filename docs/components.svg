@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1170" viewBox="0 0 1720 1170" role="img" aria-labelledby="title description">
   <title id="title">Foodie system components</title>
-  <desc id="description">Component boundaries for Foodie, Courier Service, HUANOC, PostgreSQL, RabbitMQ, Prometheus and external providers. Arrows show HTTP, database, messaging and monitoring communication.</desc>
+  <desc id="description">Component boundaries for Foodie, independent Python clients, Nginx, Courier Service, HUANOC, PostgreSQL, RabbitMQ, Prometheus and external providers. Arrows show HTTP, database, messaging and monitoring communication.</desc>
   <defs>
     <marker id="http" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2875c7"/></marker>
     <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7858b6"/></marker>
@@ -38,6 +38,10 @@
   <!-- Connections are drawn before cards so that arrowheads meet card edges. -->
   <g class="edge">
     <path d="M200 337 H270" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M112 375 V460" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M200 505 H220 V370 H270" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M112 640 V550" stroke="#2875c7" marker-end="url(#http)"/>
+    <path d="M200 690 H230 V390 H270" stroke="#2875c7" marker-end="url(#http)"/>
     <path d="M440 393 V460" stroke="#52667c" marker-end="url(#local)"/>
     <path d="M440 550 V640" stroke="#52667c" marker-end="url(#local)"/>
     <path d="M610 490 H670" stroke="#52667c" marker-end="url(#local)"/>
@@ -63,6 +67,14 @@
   <rect x="25" y="300" width="175" height="75" rx="12" class="card"/>
   <text x="112" y="330" text-anchor="middle" class="name">Web users</text>
   <text x="112" y="353" text-anchor="middle" class="detail">Visitor / Customer / Owner</text>
+  <rect x="25" y="460" width="175" height="90" rx="12" class="card"/>
+  <text x="112" y="490" text-anchor="middle" class="name">Nginx · :8088</text>
+  <text x="112" y="516" text-anchor="middle" class="detail">Reverse proxy</text>
+  <text x="112" y="538" text-anchor="middle" class="detail">Forwards to :8080</text>
+  <rect x="25" y="640" width="175" height="100" rx="12" class="card"/>
+  <text x="112" y="670" text-anchor="middle" class="name">Python clients</text>
+  <text x="112" y="696" text-anchor="middle" class="detail">Orders · restaurants</text>
+  <text x="112" y="720" text-anchor="middle" class="detail">JWT / REST</text>
   <rect x="270" y="278" width="340" height="115" rx="12" class="card"/>
   <text x="290" y="307" class="name">Web &amp; REST controllers</text>
   <text x="290" y="334" class="detail">Thymeleaf sessions · JWT API</text>

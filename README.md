@@ -31,6 +31,8 @@ The application integrates two independently running services. **Courier Service
 - [Local setup](#local-setup)
 - [Configuration](#configuration)
 - [Connect the external services](#connect-the-external-services)
+- [Independent Python clients](#independent-python-clients)
+- [Nginx reverse proxy](#nginx-reverse-proxy)
 - [API and web interfaces](#api-and-web-interfaces)
 - [Failure handling](#failure-handling)
 - [Observability](#observability)
@@ -45,7 +47,7 @@ The application integrates two independently running services. **Courier Service
   <img src="docs/components.svg" alt="Foodie component diagram showing application layers, Courier, HUANOC, databases, RabbitMQ, Prometheus and external providers" width="100%">
 </p>
 
-The component diagram shows the complete local architecture. Foodie owns orders, menus and users. Courier owns delivery records in its own in-memory H2 database, which is reset when the service restarts in the current development configuration. HUANOC exposes phone validation and SMS operations and consumes order notifications from RabbitMQ. PostgreSQL, RabbitMQ and Prometheus run as separate Docker containers in the local setup.
+The component diagram shows the local architecture. Foodie owns orders, menus and users. Courier owns delivery records in its own in-memory H2 database, which is reset when the service restarts in the current development configuration. HUANOC exposes phone validation and SMS operations and consumes order notifications from RabbitMQ. PostgreSQL, RabbitMQ, Prometheus and Nginx run as separate Docker containers in the local setup. The optional Python clients call the Foodie REST API directly or through Nginx.
 
 Blue arrows represent HTTP calls, purple arrows represent persistence, and orange arrows represent messaging. Grey arrows show internal calls. The dashed green line represents Prometheus scraping Foodie metrics. The dashed blue line represents the configured SMTP connection.
 
@@ -132,8 +134,14 @@ src/
       application.yaml        Application configuration
   test/java/                  Automated tests
 docs/
+  components.svg              Component architecture
   architecture-flow.gif       Animated architecture overview
   architecture_flow.py        GIF generator
+clients/
+  order_monitor.py            JWT-protected order lookup
+  restaurant_browser.py       Open restaurant and menu browsing
+nginx/
+  default.conf                Local reverse proxy configuration
 docker-compose.yml            Local infrastructure
 prometheus.yml                Metrics scrape configuration
 ```
@@ -146,7 +154,7 @@ prometheus.yml                Metrics scrape configuration
 - Docker with Docker Compose.
 - The included Maven Wrapper.
 - Separate local checkouts of **Courier-Service** and **DS-Lab-NOC** for the complete workflow.
-- Python 3 only if using the optional launcher or regenerating the architecture GIF.
+- Python 3 for the independent REST clients or optional launcher. Regenerating the architecture GIF also requires Pillow.
 
 ### 1. Prepare the projects
 
@@ -182,7 +190,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Wait for PostgreSQL and RabbitMQ to become healthy. Compose starts PostgreSQL, RabbitMQ with its management interface, and Prometheus. Flyway applies Foodie's database migrations when the application starts.
+Wait for PostgreSQL and RabbitMQ to become healthy. Compose starts PostgreSQL, RabbitMQ with its management interface, Prometheus and Nginx. Flyway applies Foodie's database migrations when the application starts.
 
 ### 4. Start Foodie
 
@@ -293,6 +301,49 @@ Use the same broker host, port, credentials and queue names in both applications
 
 Phone validation is cached in Foodie by the raw input number for 60 seconds after insertion. A repeated call within the TTL can reuse the result. The cache is local to each Foodie instance and may retain a stale result until expiry.
 
+## Independent Python clients
+
+The scripts in `clients/` run as separate processes and use Python's standard library. Both request a JWT from `POST /api/v1/auth/client-tokens` and send it as a bearer token to protected endpoints. Enter an existing API client ID and its secret when prompted. A read-only client needs `INTEGRATION_READ`. The scripts do not store credentials or print the token.
+
+With Foodie running, use an existing customer ID:
+
+```powershell
+python clients/order_monitor.py --customer-id 1
+python clients/restaurant_browser.py
+```
+
+The order monitor retrieves `GET /api/v1/orders/customer/{customerId}`. An empty list means no orders were returned for that ID. The restaurant browser lists open restaurants from `GET /api/v1/restaurants`, accepts an ID from that list and displays available items from `GET /api/v1/restaurants/{restaurantId}/items`.
+
+To demonstrate rejection of an invalid JWT after successful client authentication:
+
+```powershell
+python clients/order_monitor.py --customer-id 1 --invalid-token
+```
+
+Expect HTTP 401. An authenticated client without the required role receives HTTP 403. HTTP and connection failures are reported in the terminal and the scripts exit with a nonzero status. For course evidence, capture a successful menu or order retrieval and the rejected request without exposing secrets or tokens.
+
+## Nginx reverse proxy
+
+Foodie runs on the host at `http://localhost:8080`. Nginx listens on host address `127.0.0.1:8088` and forwards requests to `host.docker.internal:8080`. Its configuration is in `nginx/default.conf`. It forwards the Host and client/protocol headers. The Compose host-gateway mapping enables the host name on Docker installations that need it.
+
+```powershell
+docker compose up -d nginx
+docker compose ps
+curl.exe -i -H "X-Request-ID: proxy-demo-01" http://localhost:8088/actuator/health
+```
+
+Open [Foodie through Nginx](http://localhost:8088). The health response should include HTTP 200, `Server: nginx`, the request ID and `"status":"UP"` when Foodie is healthy. Search the Foodie logs for `proxy-demo-01` to correlate the request.
+
+The Python clients can also use the proxy for a local demonstration:
+
+```powershell
+$env:FOODIE_BASE_URL = "http://localhost:8088"
+python clients/restaurant_browser.py
+Remove-Item Env:FOODIE_BASE_URL
+```
+
+This setup demonstrates local forwarding. It does not configure a public domain, public DNS or TLS. If Nginx returns 502, check that Foodie is running on port 8080 and that the container can reach the host.
+
 ## API and web interfaces
 
 - [Foodie UI](http://localhost:8080)
@@ -354,7 +405,7 @@ Run the Foodie test suite from the repository root.
 
 For macOS or Linux use `./mvnw test`. Integration tests need a reachable PostgreSQL instance and the configuration expected by the test. In particular, `OrderRollbackTest` targets the `foodie_rollback_test` database on localhost:5432. Prepare this dedicated test database before running it.
 
-The latest verification ran 108 Foodie tests without PostgreSQL, 8 Courier tests and 8 HUANOC tests successfully. The Foodie application-context and PostgreSQL rollback tests still require a configured database. The NOC context test can log a broker connection warning when RabbitMQ is offline.
+The application-context and PostgreSQL rollback tests require a configured database. The NOC context test can log a broker connection warning when RabbitMQ is offline. Consult the current Surefire reports for test counts and results.
 
 To run the Foodie tests that do not require PostgreSQL on Windows use
 
@@ -424,7 +475,9 @@ Review the current results in `target/surefire-reports`. Tests of Courier delive
 | A1 — Asynchronous broker | Order SMS messages through RabbitMQ and HUANOC | Producer and consumer logs, queue, DLQ and redelivery demonstration |
 | A2 — Idempotency | Stable Courier creation key and unique database constraint | Duplicate and conflicting request tests; concurrency needs separate evidence |
 | A3 — External GET cache | Phone validation cache with a 60-second TTL | TTL, cache-hit and expiry tests |
+| A5 — Deployment / networking | Nginx reverse proxy on port 8088 | Compose configuration, HTTP 200 through Nginx and correlated Foodie log |
 | A6 — Observability | Correlated logs, Actuator and Prometheus | Request traces, metrics and a measured SLO window |
+| A9 — Independent client | Python order monitor and restaurant browser using JWT | Separate process, successful API workflow and invalid-token 401 |
 
 The extension rubric awards points for demonstrated behavior. The maximum for each criterion depends on its required evidence. The report should state the current limitations of the implementation, including the lack of durable dispatch reconciliation and exactly-once SMS delivery.
 
